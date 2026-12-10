@@ -21,10 +21,14 @@ impl Preview {
             self.links = links;
         }
         for job in &self.blocks {
+            if job.text.starts_with("────────") {
+                ui.separator();
+                continue;
+            }
             let mut job = job.clone();
             job.wrap.max_width = ui.available_width();
             ui.label(job);
-            ui.add_space(5.0);
+            ui.add_space(9.0);
         }
         for (text, url) in &self.links {
             ui.hyperlink_to(text, url);
@@ -69,9 +73,9 @@ fn parse(text: &str, font: f32) -> (Vec<LayoutJob>, Vec<(String, String)>) {
                     FontId::proportional(size)
                 },
                 color: if strong || heading > 0 {
-                    Color32::WHITE
+                    crate::theme::TEXT
                 } else {
-                    Color32::from_rgb(205, 210, 219)
+                    Color32::from_rgb(184, 194, 205)
                 },
                 italics: italic,
                 strikethrough: if strike {
@@ -80,7 +84,7 @@ fn parse(text: &str, font: f32) -> (Vec<LayoutJob>, Vec<(String, String)>) {
                     egui::Stroke::NONE
                 },
                 background: if code {
-                    Color32::from_rgb(22, 24, 29)
+                    crate::theme::RAISED
                 } else {
                     Color32::TRANSPARENT
                 },
@@ -142,7 +146,16 @@ fn parse(text: &str, font: f32) -> (Vec<LayoutJob>, Vec<(String, String)>) {
                 append(&mut job, "   |   ", heading, code, strong, italic, strike)
             }
             Event::Start(Tag::BlockQuote(_)) => {
-                append(&mut job, "│ ", heading, code, strong, italic, strike)
+                job.append(
+                    " ",
+                    0.0,
+                    TextFormat {
+                        font_id: FontId::proportional(font),
+                        background: crate::theme::ACCENT,
+                        ..Default::default()
+                    },
+                );
+                append(&mut job, "  ", heading, code, strong, italic, strike);
             }
             Event::Start(Tag::Link { dest_url, .. }) => {
                 link = Some((String::new(), dest_url.into_string()))
@@ -178,7 +191,7 @@ fn parse(text: &str, font: f32) -> (Vec<LayoutJob>, Vec<(String, String)>) {
             }
             Event::TaskListMarker(checked) => append(
                 &mut job,
-                if checked { "☑ " } else { "☐ " },
+                if checked { "[x] " } else { "[ ] " },
                 heading,
                 code,
                 strong,

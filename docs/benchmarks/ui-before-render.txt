@@ -1,0 +1,10 @@
+Frames: 9
+frame 1: [src\app.rs:210 ]; events []
+frame 2: [D:\programación\NovaTerminal\.tools\cargo\registry\src\index.crates.io-1949cf8c6b5b557f\egui-0.34.3\src\containers\scroll_area.rs:1491 , src\terminal.rs:280 , src\app.rs:178 ]; events []
+frame 3: [src\terminal.rs:280 , src\terminal.rs:280 ]; events []
+frame 4: []; events []
+frame 5: [src\terminal.rs:280 ]; events []
+frame 6: [src\terminal.rs:280 , src\terminal.rs:280 ]; events []
+frame 7: []; events []
+frame 8: [src\app.rs:210 ]; events []
+frame 9: []; events []

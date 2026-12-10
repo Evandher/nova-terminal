@@ -3,4 +3,6 @@
 *.jpg binary
 *.zip binary
 *.exe binary
+*.ico binary
+*.rgba binary
 docs/THIRD_PARTY_LICENSES.txt -whitespace

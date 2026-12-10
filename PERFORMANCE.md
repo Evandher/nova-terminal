@@ -1,5 +1,10 @@
 # Mediciones reales — Nova Terminal 0.1.0
 
+La comparación del rediseño Nova Graphite está documentada por separado en
+[docs/UI_REDESIGN.md](docs/UI_REDESIGN.md), con datos crudos antes/después y
+capturas del framebuffer. Conserva las cifras históricas de esta página como
+referencia de la primera versión.
+
 Muestra del 10 de diciembre de 2026, Windows 11 x64 (build 26300), 16 procesadores
 lógicos. Release Rust 1.100.1, optimización de tamaño, LTO y CRT estático.
 Renderer software sin caché de primitivas, viewport 1280 × 800, modo VM a 30 FPS

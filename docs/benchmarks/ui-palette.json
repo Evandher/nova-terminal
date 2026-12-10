@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-10T01:03:04.2919757-05:00",
+  "os": "Microsoft Windows NT 10.0.26300.0",
+  "logical_processors": 16,
+  "working_set_mib": 46.92,
+  "private_bytes_mib": 31.13,
+  "cpu_percent_one_core": 0.156,
+  "cpu_percent_machine": 0.01,
+  "startup_to_first_present_ms": 199,
+  "launch_to_frame_signal_ms": 232.0,
+  "sample_seconds": 10.02,
+  "executable_bytes": 8372224,
+  "excludes_children": true,
+  "window_visible": false,
+  "frames_total": 9,
+  "review": "palette"
+}

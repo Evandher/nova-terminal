@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1 — 2026-12-10 · Nova Graphite
+
+- Shared opaque graphite surfaces and jade accents, with a native Windows caption.
+- Activity rail, vector file-type icons, custom terminal/document tabs and subtle separators.
+- Searchable keyboard command palette and compact project/resource status bar.
+- Consistent editor/Markdown styling and an embedded multi-resolution Nova icon.
+- No runtime dependencies added. Event-driven rendering retained: nine frames in
+  both before/after workspace benchmarks, CPU 0.156% of one core, RAM +1.14 MiB.
+- See [the visual review](docs/UI_REDESIGN.md) for screenshots and measurement limits.
+
 ## 0.1.0 — 2026-12-10 · Initial preview
 
 The first public Nova Terminal release is a native Windows terminal workspace.

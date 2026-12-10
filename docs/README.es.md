@@ -6,6 +6,12 @@ consulte [TRACKER.md](../TRACKER.md) para las verificaciones y limitaciones de e
 
 ## Ejecutar
 
+Descarga el [ZIP portable v0.1.1](https://github.com/Evandher/nova-terminal/releases/download/v0.1.1/NovaTerminal-win11-x64.zip) y su [SHA-256](https://github.com/Evandher/nova-terminal/releases/download/v0.1.1/SHA256SUMS.txt).
+
+![Nova Graphite con explorador, terminal y editor](assets/screenshot.png)
+
+Las capturas de la paleta y de Markdown están en el [informe del rediseño](UI_REDESIGN.md).
+
 Descomprima el ZIP portable en una carpeta con permiso de escritura y ejecute
 `NovaTerminal.exe`. En el proyecto fuente, el ejecutable está en
 `dist\NovaTerminal.exe`. Mantenga la carpeta `shell\` junto al ejecutable.

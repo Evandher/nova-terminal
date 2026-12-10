@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Evandher/nova-terminal/releases/tag/v0.1.0"><strong>Download Windows preview</strong></a>
+  <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.1/NovaTerminal-win11-x64.zip"><strong>Download v0.1.1 for Windows</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.1/SHA256SUMS.txt">SHA-256</a>
   &nbsp; · &nbsp; <a href="docs/README.es.md">Español</a>
   &nbsp; · &nbsp; <a href="TRACKER.md">Roadmap</a>
   &nbsp; · &nbsp; <a href="CONTRIBUTING.md">Contribute</a>
@@ -38,6 +39,23 @@ required by Nova Terminal.
 
 ## Built around the terminal
 
+### Nova Graphite
+
+The native interface now has a shared graphite palette, jade accents, a compact
+activity rail, extension-aware file icons, custom terminal/document tabs and a
+keyboard-driven command palette. Native Windows title controls, Snap and window
+resizing remain in Windows' hands. The application and executable share a Nova icon.
+
+Icons are painted from small vector primitives; there are no extra icon fonts,
+styling libraries, blur, translucent panels or animation loops. See the
+[visual review and measured before/after comparison](docs/UI_REDESIGN.md).
+
+<details>
+  <summary>Command palette and Markdown preview</summary>
+  <p><img src="docs/assets/ui-palette.png" alt="Nova Graphite command palette with searchable actions and keyboard shortcuts" width="100%" /></p>
+  <p><img src="docs/assets/ui-markdown.png" alt="Rendered Markdown beside a PowerShell session in Nova Graphite" width="100%" /></p>
+</details>
+
 | Area | Available in the preview |
 | --- | --- |
 | **Real terminals** | ConPTY + Alacritty emulation; PowerShell 7, Windows PowerShell, CMD and Git Bash |
@@ -57,10 +75,10 @@ editing workflow. The editor has a **4 MiB file limit**; it is not a large-log v
 
 ### Portable Windows app
 
-1. Open [Releases](https://github.com/Evandher/nova-terminal/releases/tag/v0.1.0).
+1. Open the [v0.1.1 release](https://github.com/Evandher/nova-terminal/releases/tag/v0.1.1).
 2. Download and extract **NovaTerminal-win11-x64.zip** into a writable folder.
 3. Run **NovaTerminal.exe**. Keep the included **shell/** directory beside it.
-4. Choose **Workspace** to open a project, or pass a directory when launching:
+4. Click the project name in the header to open another workspace, or pass a directory when launching:
 
 ~~~powershell
 .\NovaTerminal.exe 'D:\projects\my-project'
@@ -146,6 +164,7 @@ Clippy, real-shell/TUI tests and a release build.
 | app.rs | Native event loop, workspace and panels |
 | terminal.rs | ConPTY sessions, VT emulation, shell markers and input queue |
 | terminal_view.rs | Visible grid, selection and terminal input |
+| theme.rs / brand.rs | Graphite visual tokens, vector icons, tabs and native app identity |
 | document.rs | Editing buffers, safe saves and conflict handling |
 | markdown.rs | Rendered Markdown and preview cache |
 | state.rs | Portable TOML settings and project sessions |

@@ -91,7 +91,7 @@ pub fn show(ui: &mut egui::Ui, t: &mut Terminal, font_size: f32, input_allowed: 
             .as_ref()
             .is_some_and(|s| s.contains(indexed.point))
         {
-            bg = Color32::from_rgb(55, 77, 99);
+            bg = crate::theme::SELECT;
         }
         let cell_rect = egui::Rect::from_min_size(
             p,

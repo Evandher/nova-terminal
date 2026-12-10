@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod app;
+mod brand;
 mod diagnostics;
 mod document;
 mod markdown;
@@ -7,6 +8,7 @@ mod platform;
 mod state;
 mod terminal;
 mod terminal_view;
+mod theme;
 
 fn main() {
     if let Err(error) = app::run() {

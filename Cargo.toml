@@ -1,6 +1,6 @@
 [package]
 name = "nova-terminal"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Native Windows terminal workspace"
 license = "MIT"

@@ -1,4 +1,18 @@
-# Nova Terminal — 0.1.0
+# Nova Terminal — 0.1.1
+
+## Rediseño Nova Graphite
+
+- [x] Tema consistente, tipografía jerarquizada y superficies opacas.
+- [x] Barra nativa de Windows integrada por color; controles y Snap nativos.
+- [x] Actividades, explorador virtualizado con iconos vectoriales y estados.
+- [x] Pestañas propias, botones discretos, tooltips y menús contextuales.
+- [x] Paneles y split ajustables, separadores finos y barra de estado compacta.
+- [x] Paleta buscable con flechas/Enter/Escape y cierre exterior.
+- [x] Editor y Markdown con estilos compartidos; icono propio incrustado en el exe.
+- [x] Sin dependencias de runtime nuevas; diez pruebas críticas y Clippy verificados.
+- [x] Comparación real: 45,15 → 46,29 MiB; CPU 0,156% de un núcleo en ambas muestras;
+  nueve frames totales en ambos benchmarks, sin bucle de repintado.
+- Detalles y capturas en [docs/UI_REDESIGN.md](docs/UI_REDESIGN.md).
 
 ## Publicación open source
 

@@ -1,10 +1,11 @@
-param([string]$Executable = (Join-Path $PSScriptRoot '..\dist\NovaTerminal.exe'),[switch]$Visible)
+param([string]$Executable = (Join-Path $PSScriptRoot '..\dist\NovaTerminal.exe'),[switch]$Visible,[ValidateSet('workspace','palette','markdown','split')][string]$Review='workspace')
 $ErrorActionPreference='Stop'
 $exe=(Resolve-Path -LiteralPath $Executable).Path
 $folder=Split-Path -Parent $exe
 $started=Get-Date
 $launch=[Diagnostics.Stopwatch]::StartNew()
 $arguments=if($Visible){@('--benchmark')}else{@('--benchmark','--unattended')}
+if($Review -ne 'workspace'){$arguments+="--review=$Review"}
 $launchInfo=[Diagnostics.ProcessStartInfo]::new()
 $launchInfo.FileName=$exe
 $launchInfo.WorkingDirectory=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -48,3 +49,8 @@ $json=$result|ConvertTo-Json
 $json|Set-Content -LiteralPath (Join-Path $folder 'benchmark.json') -Encoding utf8
 Write-Output $json
 if(-not $process.WaitForExit(30000)){throw 'Benchmark mode did not exit within 45 seconds; application left running for inspection'}
+$diagnostics=Get-Content -LiteralPath (Join-Path $folder 'data\render-diagnostics.txt') -TotalCount 1
+if($diagnostics -match '^Frames: (\d+)'){$result.frames_total=[int]$Matches[1]}
+$result.review=$Review
+$result|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $folder "benchmark-$Review.json") -Encoding utf8
+Copy-Item -LiteralPath (Join-Path $folder 'data\render-check.bmp') -Destination (Join-Path $folder "review-$Review.bmp") -Force
