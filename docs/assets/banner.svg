@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
+  <title id="title">Nova Terminal</title>
+  <desc id="desc">A native terminal workspace for AI-assisted development. Rust, ConPTY, Windows 11.</desc>
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#171b22"/><stop offset="1" stop-color="#232c35"/></linearGradient></defs>
+  <rect width="1280" height="360" rx="22" fill="url(#bg)"/>
+  <path d="M920 0v360M1000 0v360M1080 0v360M1160 0v360M0 80h1280M0 160h1280M0 240h1280M0 320h1280" stroke="#849ba9" stroke-opacity=".055"/>
+  <g transform="translate(72 78)">
+    <rect width="112" height="112" rx="24" fill="#182a2d" stroke="#507d79"/>
+    <path d="m29 36 22 20-22 20m33 0h23" fill="none" stroke="#a0dfce" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m87 13 3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#a0dfce"/>
+  </g>
+  <text x="216" y="137" fill="#eef3f5" font-size="56" font-weight="650" font-family="Segoe UI,Arial,sans-serif" letter-spacing="-2">Nova Terminal</text>
+  <text x="219" y="180" fill="#aab9c4" font-size="23" font-family="Segoe UI,Arial,sans-serif">A native workspace for AI-assisted development.</text>
+  <g fill="#a0dfce" font-size="15" font-family="Consolas,monospace" letter-spacing="2"><text x="74" y="272">RUST</text><text x="178" y="272">CONPTY</text><text x="308" y="272">WINDOWS 11</text></g>
+  <rect x="1010" y="42" width="210" height="33" rx="16" fill="#293b3d" stroke="#466965"/>
+  <text x="1115" y="64" text-anchor="middle" fill="#b7d9d0" font-size="12" font-family="Segoe UI,Arial,sans-serif" letter-spacing="2">OPEN SOURCE · PREVIEW</text>
+  <text x="74" y="314" fill="#71838f" font-size="14" font-family="Segoe UI,Arial,sans-serif">Terminal first. Native by design. Measured in the open.</text>
+</svg>

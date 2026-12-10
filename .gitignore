@@ -1,0 +1,13 @@
+/target/
+/.tools/
+/dist/
+/data/
+/*.zip
+/SHA256SUMS.txt
+/benchmark.json
+*.nova-recovery-*.txt
+.env
+.env.*
+!.env.example
+*.tmp
+*.log

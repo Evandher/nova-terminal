@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a reproducible Nova Terminal problem.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove private commands, file contents and credentials from logs or screenshots.
+  - type: input
+    id: version
+    attributes:
+      label: Nova Terminal version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows, shell and TUI versions
+      description: Include whether this is a virtual machine and whether VM mode is enabled.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

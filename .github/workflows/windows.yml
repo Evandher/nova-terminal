@@ -1,0 +1,48 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Format, test and build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Rust components
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+      - name: Formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Real shell, TUI and file-safety tests
+        run: cargo test --locked -- --test-threads=1
+      - name: Build portable Windows release
+        run: .\build.ps1 -Release
+      - name: Upload portable artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: NovaTerminal-win11-x64
+          path: |
+            NovaTerminal-win11-x64.zip
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

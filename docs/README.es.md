@@ -1,0 +1,128 @@
+# Nova Terminal
+
+Aplicación de escritorio Rust para Windows 11, sin Electron, Tauri ni WebView.
+Terminal ConPTY real y emulación VT con Alacritty. Proyecto en desarrollo activo;
+consulte [TRACKER.md](../TRACKER.md) para las verificaciones y limitaciones de esta versión.
+
+## Ejecutar
+
+Descomprima el ZIP portable en una carpeta con permiso de escritura y ejecute
+`NovaTerminal.exe`. En el proyecto fuente, el ejecutable está en
+`dist\NovaTerminal.exe`. Mantenga la carpeta `shell\` junto al ejecutable.
+Puede abrir un proyecto pasando su directorio como primer argumento:
+
+```powershell
+# Desde la carpeta descomprimida del ZIP
+.\NovaTerminal.exe 'D:\mis-proyectos\ejemplo'
+```
+
+PowerShell 7, Windows PowerShell, CMD y Git Bash se abren desde **+ Terminal**.
+PowerShell 7 y Git Bash deben estar instalados; los errores aparecen en la barra
+inferior. Las sesiones comienzan sin cargar perfiles para reducir el arranque.
+Puede cargar su perfil manualmente dentro del shell. No se cambia la política
+de ejecución ni los perfiles del usuario. UTF-8 se configura sólo en la sesión.
+
+Ctrl+K abre la paleta. Ctrl+Shift+T crea una terminal. Ctrl+S guarda el documento.
+Arrastre para seleccionar texto; Ctrl+Shift+C copia. Ctrl+V pega con bracketed
+paste cuando el programa lo solicita. Shift permite seleccionar en TUIs que
+capturan el ratón. Arrastre los separadores para redimensionar paneles.
+
+El árbol carga directorios al expandirlos. El menú contextual permite crear,
+renombrar, eliminar archivos y directorios vacíos, o ejecutar scripts con
+confirmación. La ejecución rechaza scripts con cambios locales sin guardar.
+El editor admite texto UTF-8 de hasta 4 MiB y resaltado con Syntect. Markdown
+ofrece edición, preview y vista dividida. Los cambios externos recargan archivos
+limpios; un buffer modificado conserva su texto y exige resolver el conflicto.
+No se sobrescriben cambios externos silenciosamente.
+
+Los bloques e historial se obtienen de PowerShell + PSReadLine y Git Bash;
+la pantalla alternativa de TUIs queda fuera del texto de los bloques. El historial
+nativo del shell sigue funcionando y se guarda en `data\workspaces\`.
+CMD conserva su historial nativo, pero no aporta bloques ni historial a la UI.
+La biblioteca permite copiar o insertar sin Enter; el texto multilínea requiere
+bracketed paste para insertarlo directamente. El historial de la UI conserva
+hasta 1.000 comandos por proyecto y los bloques vivos hasta 100 × 128 KiB.
+
+## Compilar
+
+Desde el proyecto fuente: Rust estable x64 MSVC, Visual C++ Build Tools y Windows SDK.
+No hacen falta Node.js ni un navegador.
+
+```powershell
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo build --release
+Copy-Item shell target\release -Recurse -Force
+```
+
+En esta máquina ya está instalada una toolchain local. También puede ejecutar:
+
+```powershell
+.\build.ps1 -Test -Release
+```
+
+El script configura sólo el proceso actual y utiliza herramientas ya instaladas.
+La configuración de Cargo enlaza CRT estático: el portable no requiere instalar
+Visual C++ Redistributable. Windows 11 aporta ConPTY y las DLL del sistema.
+
+Copie `target\release\nova-terminal.exe` y `shell\` al mismo directorio para
+crear una distribución portable. La toolchain local `.tools\` y `target\` son
+exclusivamente de desarrollo y no se distribuyen.
+
+## Arquitectura y dependencias
+
+`app.rs`: winit, egui, renderizado software softbuffer y paneles.
+`terminal.rs`: portable-pty/ConPTY, Alacritty, teclado, integración del shell.
+`terminal_view.rs`: grid visible, selección, ratón y entrada de terminal.
+`markdown.rs`: Markdown renderizado y caché de preview.
+`document.rs`: buffers, guardado y protección contra cambios externos.
+`state.rs`: configuración TOML portable. `platform.rs`: shells y Git.
+
+Se verificó egui 0.34 con egui_software_backend 0.0.3; este backend requiere
+exactamente la familia egui 0.34. softbuffer 0.4 y winit 0.30 comparten raw-window-
+handle 0.6. Cargo.lock fija las versiones resueltas. Fuentes de compatibilidad:
+https://docs.rs/crate/egui_software_backend/0.0.3/source/Cargo.toml.orig
+https://docs.rs/alacritty_terminal/0.25.1/
+https://docs.rs/portable-pty/0.9.0/
+
+Se usa Git CLI en un hilo separado para aprovechar Git ya instalado y evitar
+el peso de gix en esta versión. El editor usa String porque egui TextEdit requiere
+un buffer contiguo; no se añade Ropey para mantener dos copias sincronizadas.
+No se necesita SQLite para el estado acotado inicial. wgpu queda fuera de la
+compilación: el renderer software funciona sin aceleración ni transparencias.
+El árbol y la pantalla de terminal dibujan sólo contenido visible. TextEdit aún
+compone el buffer completo del editor, limitado a 4 MiB; no es un editor para logs
+gigantes. Los archivos binarios o con otra codificación se rechazan expresamente.
+
+## Rendimiento y privacidad
+
+Renderizado por eventos, máximo 30 FPS en modo VM por defecto, sin parpadeo de
+cursor. notify usa eventos nativos, sin escaneos periódicos. Scrollback por
+terminal: 2.000 líneas configurable. Métricas del proceso cada diez segundos en modo VM (cinco en modo normal),
+excluyendo procesos hijos. No hay telemetría ni conexiones externas de la app.
+Datos portables en `data\` junto al ejecutable. Los comandos pueden contener
+información sensible; proteja esa carpeta igual que el historial del shell.
+`data\startup-ms.txt` registra tiempo desde entrada al bucle nativo hasta la
+primera presentación de imagen; no incluye el cargador del sistema operativo.
+
+Los objetivos de 60 MB RAM, 0,5% CPU y 500 ms de arranque deben comprobarse en
+cada VM. TRACKER.md registra resultados medidos, nunca valores simulados.
+
+Ejecute `scripts\measure.ps1` para una muestra reproducible con ventana nativa
+oculta, renderizado software real y procesos hijos excluidos. Use `-Visible`
+para medir con ventana visible; los movimientos del ratón y la interacción
+durante la muestra consumen CPU y dejan de representar reposo. La app genera
+`dist\benchmark.json` y `dist\data\render-diagnostics.txt`. En modo benchmark
+también exporta su propio framebuffer a `render-check.bmp`, sin capturar el
+escritorio ni otras ventanas.
+
+## Alcance de la primera versión
+
+Verificada con procesos reales de los cuatro shells y una TUI de prueba que
+comprueba entrada, Unicode, truecolor, pantalla alternativa y resize. Las
+versiones locales Claude Code 2.1.306 y Codex CLI 0.164.0 están presentes, pero
+no se han probado sesiones autenticadas completas con estos agentes. La terminal
+implementa VT tradicional y desambiguación básica CSI-u; las extensiones completas
+del protocolo Kitty todavía requieren trabajo. No hay divisiones anidadas, preview
+de imágenes Markdown ni Git stage/commit. El visor de Git cubre cambios rastreados;
+los archivos nuevos aparecen en status y se pueden abrir en el editor.
