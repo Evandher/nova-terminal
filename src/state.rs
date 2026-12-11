@@ -9,10 +9,12 @@ pub struct Settings {
     pub root: PathBuf,
     pub shells: Vec<String>,
     pub terminal_dirs: Vec<PathBuf>,
+    pub explorer_dirs: Vec<PathBuf>,
     pub active_terminal: usize,
     pub active_document: usize,
     pub split: bool,
     pub split_ratio: f32,
+    pub split_tabs: Option<[usize; 2]>,
     pub open_files: Vec<PathBuf>,
     pub font_size: f32,
     pub font_path: String,
@@ -35,10 +37,12 @@ impl Default for Settings {
             root: std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
             shells: vec!["PowerShell 7".into()],
             terminal_dirs: vec![],
+            explorer_dirs: vec![],
             active_terminal: 0,
             active_document: 0,
             split: false,
             split_ratio: 0.5,
+            split_tabs: None,
             open_files: vec![],
             font_size: 14.0,
             font_path: String::new(),
@@ -107,6 +111,8 @@ impl Settings {
             defaults.root = root;
             defaults.shells = vec!["PowerShell 7".into()];
             defaults.terminal_dirs.clear();
+            defaults.explorer_dirs.clear();
+            defaults.split_tabs = None;
             defaults.open_files.clear();
             defaults.active_terminal = 0;
             defaults.active_document = 0;
@@ -166,6 +172,9 @@ mod tests {
     fn configuration_roundtrip_and_limits() {
         let mut s = Settings {
             root: PathBuf::from("D:\\programación\\项目"),
+            shells: vec!["PowerShell 7".into(), "CMD".into()],
+            explorer_dirs: vec![PathBuf::new(), PathBuf::from("D:\\other-project")],
+            split_tabs: Some([1, 0]),
             font_size: f32::NAN,
             fps: 0,
             ..Default::default()
@@ -177,6 +186,8 @@ mod tests {
         let back: Settings = toml::from_str(&saved).unwrap();
         assert_eq!(back.root, s.root);
         assert_eq!(back.shells, s.shells);
+        assert_eq!(back.explorer_dirs, s.explorer_dirs);
+        assert_eq!(back.split_tabs, s.split_tabs);
         assert_eq!(project_dir(&s.root), project_dir(&back.root));
     }
 }

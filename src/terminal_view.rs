@@ -275,5 +275,5 @@ pub fn show(ui: &mut egui::Ui, t: &mut Terminal, font_size: f32, input_allowed: 
             Color32::LIGHT_RED,
         );
     }
-    response.clicked()
+    response.gained_focus() || response.clicked() || response.drag_started()
 }

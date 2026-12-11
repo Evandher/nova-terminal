@@ -15,7 +15,6 @@ pub const AMBER: Color32 = Color32::from_rgb(220, 183, 124);
 
 #[derive(Clone, Copy)]
 pub enum Icon {
-    Nova,
     Files,
     Folder,
     Terminal,
@@ -121,14 +120,11 @@ pub fn paint_icon(p: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
         );
     };
     match icon {
-        Icon::Nova | Icon::Terminal => {
+        Icon::Terminal => {
             box_((2.0, 3.0), (18.0, 17.0));
             line((5.0, 7.0), (8.0, 10.0));
             line((8.0, 10.0), (5.0, 13.0));
             line((11.0, 13.0), (15.0, 13.0));
-            if matches!(icon, Icon::Nova) {
-                p.circle_filled(xy(17.0, 3.0), 2.0, color);
-            }
         }
         Icon::Files => {
             box_((6.0, 5.0), (17.0, 18.0));
@@ -372,7 +368,7 @@ pub fn tab(
         }
         close = c
             .on_hover_text(if dirty {
-                "Unsaved changes — save before closing"
+                "Close tab with unsaved changes"
             } else {
                 "Close tab"
             })

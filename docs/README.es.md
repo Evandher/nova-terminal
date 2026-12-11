@@ -6,7 +6,7 @@ consulte [TRACKER.md](../TRACKER.md) para las verificaciones y limitaciones de e
 
 ## Ejecutar
 
-Descarga el [ZIP portable v0.1.1](https://github.com/Evandher/nova-terminal/releases/download/v0.1.1/NovaTerminal-win11-x64.zip) y su [SHA-256](https://github.com/Evandher/nova-terminal/releases/download/v0.1.1/SHA256SUMS.txt).
+Descarga el [ZIP portable v0.1.2](https://github.com/Evandher/nova-terminal/releases/download/v0.1.2/NovaTerminal-win11-x64.zip) y su [SHA-256](https://github.com/Evandher/nova-terminal/releases/download/v0.1.2/SHA256SUMS.txt).
 
 ![Nova Graphite con explorador, terminal y editor](assets/screenshot.png)
 
@@ -29,6 +29,18 @@ Puede cargar su perfil manualmente dentro del shell. No se cambia la política
 de ejecución ni los perfiles del usuario. UTF-8 se configura sólo en la sesión.
 
 Ctrl+K abre la paleta. Ctrl+Shift+T crea una terminal. Ctrl+S guarda el documento.
+
+Elige **Close without saving** para descartar los cambios al cerrar un documento
+o salir de Nova Terminal. **Cancel** mantiene los cambios abiertos.
+
+En el split, los encabezados **Left** y **Right** identifican cada terminal.
+Al seleccionar una pestaña visible, esta conserva su lado. Si seleccionas
+otra, se muestra en el panel activo.
+
+El explorador muestra la carpeta de la terminal activa. Pulsa el nombre de
+la carpeta para fijar otra solo para esa sesión. **Follow terminal directory**
+vuelve a usar el directorio que informa la shell. Fijar una carpeta cambia
+la vista del explorador y la shell sigue trabajando en su propio directorio.
 Arrastre para seleccionar texto; Ctrl+Shift+C copia. Ctrl+V pega con bracketed
 paste cuando el programa lo solicita. Shift permite seleccionar en TUIs que
 capturan el ratón. Arrastre los separadores para redimensionar paneles.

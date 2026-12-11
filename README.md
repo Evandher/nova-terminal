@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.1/NovaTerminal-win11-x64.zip"><strong>Download v0.1.1 for Windows</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.1/SHA256SUMS.txt">SHA-256</a>
+  <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.2/NovaTerminal-win11-x64.zip"><strong>Download v0.1.2 for Windows</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.2/SHA256SUMS.txt">SHA-256</a>
   &nbsp; · &nbsp; <a href="docs/README.es.md">Español</a>
   &nbsp; · &nbsp; <a href="TRACKER.md">Roadmap</a>
   &nbsp; · &nbsp; <a href="CONTRIBUTING.md">Contribute</a>
@@ -44,7 +44,9 @@ required by Nova Terminal.
 The native interface now has a shared graphite palette, jade accents, a compact
 activity rail, extension-aware file icons, custom terminal/document tabs and a
 keyboard-driven command palette. Native Windows title controls, Snap and window
-resizing remain in Windows' hands. The application and executable share a Nova icon.
+resizing remain in Windows' hands. The header, window and taskbar share the Nova logo.
+If a previously pinned shortcut still shows an old icon, unpin it and pin the
+button for the updated Nova Terminal window.
 
 Icons are painted from small vector primitives; there are no extra icon fonts,
 styling libraries, blur, translucent panels or animation loops. See the
@@ -75,7 +77,7 @@ editing workflow. The editor has a **4 MiB file limit**; it is not a large-log v
 
 ### Portable Windows app
 
-1. Open the [v0.1.1 release](https://github.com/Evandher/nova-terminal/releases/tag/v0.1.1).
+1. Open the [v0.1.2 release](https://github.com/Evandher/nova-terminal/releases/tag/v0.1.2).
 2. Download and extract **NovaTerminal-win11-x64.zip** into a writable folder.
 3. Run **NovaTerminal.exe**. Keep the included **shell/** directory beside it.
 4. Click the project name in the header to open another workspace, or pass a directory when launching:
@@ -93,6 +95,20 @@ profile manually in the shell. Nova does not change global profiles, PATH or the
 Windows execution policy.
 
 ### Everyday controls
+
+When closing a document with unsaved edits, choose **Close without saving**
+to discard the edits, **Save and close** to keep them, or **Cancel** to keep
+editing. **Close without saving** is also available when exiting Nova Terminal.
+
+In split view, the **Left** and **Right** headers identify each session. Click
+either header or its terminal to focus it. Selecting a tab already visible
+keeps it on its side. Selecting another tab replaces the focused pane's view.
+Closing a visible session leaves its partner open.
+
+The explorer follows the focused terminal. Click its folder name to pin a
+different directory for that session, or select **Follow terminal directory**
+to use the shell's reported working directory. A pinned folder changes what
+you browse. Commands continue running in the shell's working directory.
 
 | Action | Control |
 | --- | --- |

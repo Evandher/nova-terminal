@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 · Terminal sessions
+
+- Keep split panes in place when focusing a visible terminal tab. Pane headers identify each session.
+- Follow the active terminal in the explorer, with a folder override saved per session.
+- Close a document or exit Nova Terminal without saving pending edits.
+- Use the embedded Nova logo in the title bar and Windows taskbar.
+
 ## 0.1.1 — 2026-12-10 · Nova Graphite
 
 - Shared opaque graphite surfaces and jade accents, with a native Windows caption.

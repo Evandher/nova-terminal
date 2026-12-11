@@ -112,6 +112,8 @@ impl vte::Perform for Integration {
     }
 }
 pub struct Terminal {
+    pub id: u64,
+    pub explorer_dir: Option<std::path::PathBuf>,
     pub name: String,
     pub term: Arc<Mutex<Term<Listener>>>,
     pub integration: Arc<Mutex<Integration>>,
@@ -288,6 +290,11 @@ impl Terminal {
                 }
             })?;
         Ok(Self {
+            id: {
+                static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+                NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+            },
+            explorer_dir: None,
             name: name.into(),
             term,
             integration,

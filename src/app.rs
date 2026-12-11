@@ -56,6 +56,7 @@ enum Action {
     Delete(PathBuf),
     Run(PathBuf),
     SwitchRoot,
+    ExplorerFolder(u64),
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 struct History {
@@ -85,12 +86,15 @@ struct Workspace {
     active: usize,
     split: bool,
     split_ratio: f32,
-    split_anchor: usize,
+    split_tabs: [usize; 2],
+    logo: egui::TextureHandle,
     documents: Vec<Document>,
     document: usize,
     dirs: HashMap<PathBuf, Vec<Entry>>,
-    expanded: HashSet<PathBuf>,
+    expanded: HashMap<u64, HashSet<PathBuf>>,
     flat: Vec<(Entry, usize)>,
+    flat_root: PathBuf,
+    flat_session: u64,
     watched: HashSet<PathBuf>,
     watcher: notify::RecommendedWatcher,
     changed: Arc<AtomicBool>,
@@ -114,6 +118,7 @@ struct Workspace {
     syntax: Option<(syntect::parsing::SyntaxSet, syntect::highlighting::ThemeSet)>,
     close_requested: bool,
     close_dialog: bool,
+    closing_document: Option<PathBuf>,
     prompt_name: String,
     prompt_text: String,
 }
@@ -225,14 +230,17 @@ impl Workspace {
             active: settings.active_terminal,
             split: settings.split,
             split_ratio: settings.split_ratio,
-            split_anchor: settings.active_terminal,
+            split_tabs: [0, 1],
+            logo: crate::brand::logo_texture(ctx),
             document: settings.active_document,
             settings,
             terminals: vec![],
             documents,
             dirs: HashMap::new(),
-            expanded: HashSet::new(),
+            expanded: HashMap::new(),
             flat: vec![],
+            flat_root: PathBuf::new(),
+            flat_session: 0,
             watched: HashSet::new(),
             watcher,
             changed,
@@ -256,24 +264,14 @@ impl Workspace {
             syntax: None,
             close_requested: false,
             close_dialog: false,
+            closing_document: None,
             prompt_name: String::new(),
             prompt_text: String::new(),
         };
         let root = app.settings.root.clone();
         app.watch(&root);
         let _ = app.git_tx.try_send(root);
-        for (i, s) in app.settings.shells.clone().into_iter().take(12).enumerate() {
-            let cwd = app
-                .settings
-                .terminal_dirs
-                .get(i)
-                .filter(|p| p.is_dir())
-                .unwrap_or(&app.settings.root);
-            match Terminal::spawn(&s, cwd, app.settings.scrollback, ctx.clone()) {
-                Ok(t) => app.terminals.push(t),
-                Err(e) => app.status = format!("{s}: {e:#}"),
-            }
-        }
+        app.restore_terminals(ctx);
         if app.terminals.is_empty() {
             app.new_terminal("Windows PowerShell", ctx);
         }
@@ -312,16 +310,71 @@ impl Workspace {
             self.status = format!("Watch: {e}");
         }
     }
+    fn restore_terminals(&mut self, ctx: &egui::Context) {
+        let mut restored = vec![None; self.settings.shells.len()];
+        for (i, name) in self.settings.shells.iter().enumerate() {
+            let cwd = self
+                .settings
+                .terminal_dirs
+                .get(i)
+                .filter(|p| p.is_dir())
+                .unwrap_or(&self.settings.root);
+            match Terminal::spawn(name, cwd, self.settings.scrollback, ctx.clone()) {
+                Ok(mut terminal) => {
+                    terminal.explorer_dir = self
+                        .settings
+                        .explorer_dirs
+                        .get(i)
+                        .filter(|path| path.is_absolute())
+                        .cloned();
+                    restored[i] = Some(self.terminals.len());
+                    self.terminals.push(terminal);
+                }
+                Err(e) => self.status = format!("{name}: {e:#}"),
+            }
+        }
+        let remap = |index: usize| restored.get(index).copied().flatten();
+        self.active = remap(self.settings.active_terminal).unwrap_or(0);
+        self.split = self.settings.split && self.terminals.len() >= 2;
+        if self.split {
+            self.split_tabs = self
+                .settings
+                .split_tabs
+                .and_then(|[left, right]| Some([remap(left)?, remap(right)?]))
+                .filter(|tabs| tabs[0] != tabs[1] && tabs.contains(&self.active))
+                .unwrap_or([self.active, (self.active + 1) % self.terminals.len()]);
+        }
+        if !self.terminals.is_empty() {
+            self.select_terminal(self.active);
+        }
+    }
+    fn explorer_root(&self) -> PathBuf {
+        self.terminals
+            .get(self.active)
+            .and_then(|terminal| {
+                terminal
+                    .explorer_dir
+                    .clone()
+                    .or_else(|| terminal.integration.lock().unwrap().cwd.clone())
+            })
+            .filter(|path| path.is_absolute())
+            .unwrap_or_else(|| self.settings.root.clone())
+    }
     fn new_terminal(&mut self, shell: &str, ctx: &egui::Context) {
         match Terminal::spawn(
             shell,
-            &self.settings.root,
+            &self
+                .terminals
+                .get(self.active)
+                .and_then(|t| t.integration.lock().unwrap().cwd.clone())
+                .filter(|path| path.is_dir())
+                .unwrap_or_else(|| self.settings.root.clone()),
             self.settings.scrollback,
             ctx.clone(),
         ) {
             Ok(t) => {
-                self.active = self.terminals.len();
                 self.terminals.push(t);
+                self.select_terminal(self.terminals.len() - 1);
             }
             Err(e) => self.status = format!("Cannot start {shell}: {e:#}"),
         }
@@ -359,6 +412,12 @@ impl Workspace {
             })
             .collect();
         self.settings.active_terminal = self.active;
+        self.settings.explorer_dirs = self
+            .terminals
+            .iter()
+            .map(|t| t.explorer_dir.clone().unwrap_or_default())
+            .collect();
+        self.settings.split_tabs = self.split.then_some(self.split_tabs);
         self.settings.active_document = self.document;
         self.settings.split = self.split;
         self.settings.split_ratio = self.split_ratio;
@@ -414,6 +473,8 @@ impl Workspace {
             ctx.memory(|m| m.focused()) == Some(egui::Id::new(("document", &d.path)))
         });
         if editor_focused
+            && self.closing_document.is_none()
+            && !self.close_dialog
             && ctx.input_mut(|i| i.consume_key(egui::Modifiers::CTRL, egui::Key::S))
             && let Some(d) = self.documents.get_mut(self.document)
             && let Err(e) = d.save()
@@ -437,8 +498,7 @@ impl Workspace {
             .show_inside(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.set_min_height(30.0);
-                    let (logo, _) = ui.allocate_exact_size(Vec2::splat(25.0), egui::Sense::hover());
-                    theme::paint_icon(ui.painter(), logo, Icon::Nova, theme::ACCENT);
+                    ui.image((self.logo.id(), Vec2::splat(28.0)));
                     ui.label(RichText::new("Nova Terminal").size(14.0).strong());
                     ui.add_space(12.0);
                     if ui
@@ -598,6 +658,7 @@ impl Workspace {
                 );
             });
         if self.settings.explorer {
+            let root = self.explorer_root();
             egui::Panel::left("files")
                 .default_size(230.0)
                 .min_size(160.0)
@@ -619,7 +680,7 @@ impl Workspace {
                                         .clicked()
                                     {
                                         self.dialog = Some(Dialog {
-                                            action: Action::NewDir(self.settings.root.clone()),
+                                            action: Action::NewDir(root.clone()),
                                             value: String::new(),
                                         });
                                     }
@@ -627,7 +688,7 @@ impl Workspace {
                                         .clicked()
                                     {
                                         self.dialog = Some(Dialog {
-                                            action: Action::NewFile(self.settings.root.clone()),
+                                            action: Action::NewFile(root.clone()),
                                             value: String::new(),
                                         });
                                     }
@@ -639,10 +700,37 @@ impl Workspace {
                             let (r, _) =
                                 ui.allocate_exact_size(Vec2::splat(16.0), egui::Sense::hover());
                             theme::paint_icon(ui.painter(), r, Icon::Folder, theme::ACCENT);
-                            ui.label(RichText::new(&project_name).size(12.0).strong());
+                            let folder = root.file_name().map_or_else(
+                                || root.display().to_string(),
+                                |name| name.to_string_lossy().into_owned(),
+                            );
+                            let button =
+                                egui::Button::new(RichText::new(folder).size(12.0).strong())
+                                    .frame(false)
+                                    .truncate();
+                            if let Some(terminal) = self.terminals.get(self.active) {
+                                if ui
+                                    .add(button)
+                                    .on_hover_text(format!("Change folder · {}", root.display()))
+                                    .clicked()
+                                {
+                                    self.dialog = Some(Dialog {
+                                        action: Action::ExplorerFolder(terminal.id),
+                                        value: root.display().to_string(),
+                                    });
+                                }
+                            } else {
+                                ui.add_enabled(false, button);
+                            }
                         });
+                        if let Some(terminal) = self.terminals.get(self.active) {
+                            ui.label(
+                                RichText::new(format!("{} · {}", self.active + 1, terminal.name))
+                                    .size(10.5)
+                                    .color(theme::MUTED),
+                            );
+                        }
                     });
-                    let root = self.settings.root.clone();
                     self.tree(ui, &root, 0);
                 });
         }
@@ -663,24 +751,24 @@ impl Workspace {
                         egui::ScrollArea::horizontal().id_salt("terminal-tabs").scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui,|ui|{
                             ui.horizontal(|ui|{
                                 for(i,t)in self.terminals.iter().enumerate(){
-                                    let label=match t.name.as_str(){"PowerShell 7"=>"PowerShell","Windows PowerShell"=>"Windows PS",other=>other};
-                                    let(response,closed)=theme::tab(ui,label,Icon::Terminal,self.active==i,false,true);
+                                    let label=format!("{} · {}",i+1,t.name);
+                                    let(response,closed)=theme::tab(ui,&label,Icon::Terminal,self.active==i,false,true);
                                     if response.clicked(){selected=Some(i);}
                                     if closed{close=Some(i);}
-                                    response.on_hover_text(&t.name).context_menu(|ui|{if ui.button("Split terminal").clicked(){selected=Some(i);split_requested=true;ui.close();}
+                                    response.on_hover_text(&t.name).context_menu(|ui|{if ui.button(if self.split {"Show only this terminal"} else {"Split terminal"}).clicked(){selected=Some(i);split_requested=true;ui.close();}
  if ui.button("Close terminal").clicked(){close=Some(i);ui.close();}});
                                 }
                             });
                         });
                     });
-                    if let Some(i)=selected{self.active=i;self.terminals[i].request_focus=true;if self.split{self.split_anchor=i;}}
+                    if let Some(i)=selected{self.select_terminal(i);}
                     if let Some(i)=close{
-                        let old=self.terminals.remove(i);self.history_records.extend(old.integration.lock().unwrap().blocks.iter().cloned().map(|mut b|{b.output.clear();b}));
+                        let old=self.terminals.remove(i);self.expanded.remove(&old.id);self.history_records.extend(old.integration.lock().unwrap().blocks.iter().cloned().map(|mut b|{b.output.clear();b}));
                         if self.history_records.len()>1000{self.history_records.drain(..self.history_records.len()-1000);}
-                        self.active=self.active.min(self.terminals.len().saturating_sub(1));
+                        self.after_terminal_closed(i);
                     }
                     ui.menu_button(RichText::new("+").size(19.0).color(theme::MUTED),|ui|{for shell in platform::SHELLS{if ui.button(*shell).clicked(){self.new_terminal(shell,&ctx);ui.close();}}}).response.on_hover_text("New terminal");
-                    if theme::icon_button(ui,Icon::Split,self.split,"Split terminal").clicked()||split_requested{self.toggle_split(&ctx);}
+                    if theme::icon_button(ui,Icon::Split,self.split,if self.split {"Collapse split"} else {"Split terminal"}).clicked()||split_requested{self.toggle_split(&ctx);}
                     ui.menu_button(RichText::new("···").size(15.0).color(theme::MUTED),|ui|{
                         if ui.button("Command blocks").clicked(){self.blocks= !self.blocks;ui.close();}
                         if ui.button("Command history").clicked(){self.history=true;ui.close();}
@@ -693,77 +781,109 @@ impl Workspace {
                 ui.label("Open a terminal from + Terminal. Shell errors appear in the status bar.");
                 return;
             }
-            let mut i = if self.split {
-                self.split_anchor
-            } else {
-                self.active
-            }
-            .min(self.terminals.len() - 1);
-            let available = ui.available_size();
-            if self.split && self.terminals.len() > 1 {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x=0.0;
-                    let w = (available.x - 5.0) * self.split_ratio;
-                    ui.allocate_ui(Vec2::new(w, available.y), |ui| {
-                        if terminal_ui(
-                            ui,
-                            &mut self.terminals[i],
-                            self.settings.font_size,
-                            !self.palette && !self.library && !self.history,
-                        ) {
-                            self.active = i;
+            if self.split {
+                let [left, right] = self.split_tabs;
+                let (area, _) = ui.allocate_exact_size(ui.available_size(), egui::Sense::hover());
+                let handle = 8.0;
+                let usable = (area.width() - handle).max(1.0);
+                let divider = area.left() + usable * self.split_ratio;
+                let handle_rect = egui::Rect::from_min_max(egui::pos2(divider, area.top()), egui::pos2(divider + handle, area.bottom()));
+                let response = ui.interact(handle_rect, ui.id().with("split-divider"), egui::Sense::drag())
+                    .on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+                if response.dragged() {
+                    self.split_ratio = (self.split_ratio + response.drag_delta().x / usable).clamp(0.2, 0.8);
+                }
+                ui.painter().vline(handle_rect.center().x, area.y_range(), egui::Stroke::new(1.0_f32, if response.hovered() || response.dragged() {theme::ACCENT} else {theme::BORDER}));
+                for (side, index, rect) in [
+                    ("Left",left,egui::Rect::from_min_max(area.min, egui::pos2(divider,area.bottom()))),
+                    ("Right",right,egui::Rect::from_min_max(egui::pos2(divider+handle,area.top()),area.max)),
+                ] {
+                    ui.scope_builder(egui::UiBuilder::new().id_salt(side).max_rect(rect), |ui| {
+                        ui.set_clip_rect(ui.clip_rect().intersect(rect));
+                        let active = self.active == index;
+                        let label = format!("{side} · {} · {}", index + 1, self.terminals[index].name);
+                        if ui.add_sized([rect.width(),26.0],egui::Button::new(RichText::new(label).size(11.0).color(if active {theme::ACCENT} else {theme::MUTED})).fill(if active {theme::SELECT} else {theme::BAR}).truncate()).clicked() {
+                            self.select_terminal(index);
                         }
+                        self.show_terminal(ui, index);
                     });
-                    let (r, response) =
-                        ui.allocate_exact_size(Vec2::new(5.0, available.y), egui::Sense::drag());
-                    ui.painter().vline(r.center().x,r.y_range(),egui::Stroke::new(1.0_f32,if response.hovered()||response.dragged(){theme::ACCENT}else{theme::BORDER}));
-                    if response.dragged() {
-                        self.split_ratio = (self.split_ratio
-                            + response.drag_delta().x / available.x)
-                            .clamp(0.2, 0.8);
-                    }
-                    i = (i + 1) % self.terminals.len();
-                    ui.allocate_ui(
-                        Vec2::new((available.x - w - 5.0).max(50.0), available.y),
-                        |ui| {
-                            if terminal_ui(
-                                ui,
-                                &mut self.terminals[i],
-                                self.settings.font_size,
-                                !self.palette && !self.library && !self.history,
-                            ) {
-                                self.active = i;
-                            }
-                        },
-                    );
-                });
+                }
             } else {
-                terminal_ui(
-                    ui,
-                    &mut self.terminals[i],
-                    self.settings.font_size,
-                    !self.palette && !self.library && !self.history,
-                );
+                self.show_terminal(ui, self.active);
             }
             });
         });
         self.windows(&ctx);
     }
-    fn toggle_split(&mut self, ctx: &egui::Context) {
-        self.split = !self.split;
+    fn show_terminal(&mut self, ui: &mut egui::Ui, index: usize) {
+        let terminal = &mut self.terminals[index];
+        let input_allowed = !self.palette
+            && !self.library
+            && !self.history
+            && self.dialog.is_none()
+            && self.closing_document.is_none()
+            && !self.close_dialog;
+        if ui
+            .push_id(terminal.id, |ui| {
+                terminal_ui(ui, terminal, self.settings.font_size, input_allowed)
+            })
+            .inner
+        {
+            self.active = index;
+        }
+    }
+    fn select_terminal(&mut self, index: usize) {
+        if self.split && !self.split_tabs.contains(&index) {
+            let side = usize::from(self.active == self.split_tabs[1]);
+            self.split_tabs[side] = index;
+        }
+        self.active = index;
+        for (i, terminal) in self.terminals.iter_mut().enumerate() {
+            terminal.request_focus = i == index;
+        }
+    }
+    fn after_terminal_closed(&mut self, closed: usize) {
+        let adjust = |index: usize| index - usize::from(index > closed);
+        self.active = adjust(self.active).min(self.terminals.len().saturating_sub(1));
         if self.split {
-            self.split_anchor = self.active;
-            if self.terminals.len() < 2 {
-                let shell = self
-                    .terminals
-                    .get(self.active)
-                    .map(|t| t.name.clone())
-                    .unwrap_or_else(|| "PowerShell 7".into());
+            if let Some(side) = self.split_tabs.iter().position(|&index| index == closed) {
+                self.active = adjust(self.split_tabs[1 - side]);
+                self.split = false;
+            } else {
+                self.split_tabs = self.split_tabs.map(adjust);
+            }
+        }
+        if !self.terminals.is_empty() {
+            self.select_terminal(self.active);
+        }
+    }
+    fn toggle_split(&mut self, ctx: &egui::Context) {
+        if self.split {
+            self.split = false;
+            self.select_terminal(self.active);
+            return;
+        }
+        let left = self.active;
+        if self.terminals.len() < 2 {
+            let shell = self
+                .terminals
+                .get(left)
+                .map(|t| t.name.clone())
+                .unwrap_or_else(|| "PowerShell 7".into());
+            if self.terminals.is_empty() {
+                self.new_terminal(&shell, ctx);
+            }
+            if self.terminals.len() == 1 {
                 self.new_terminal(&shell, ctx);
             }
         }
+        if self.terminals.len() >= 2 {
+            self.split_tabs = [left, (left + 1) % self.terminals.len()];
+            self.split = true;
+            self.select_terminal(left);
+        }
     }
-    fn flatten(&mut self, path: &Path, depth: usize) {
+    fn flatten(&mut self, path: &Path, depth: usize, session: u64) {
         if depth > 32 {
             return;
         }
@@ -799,184 +919,213 @@ impl Workspace {
         let entries = self.dirs.get(path).cloned().unwrap_or_default();
         for e in entries {
             self.flat.push((e.clone(), depth));
-            if e.directory && self.expanded.contains(&e.path) {
-                self.flatten(&e.path, depth + 1);
+            if e.directory
+                && self
+                    .expanded
+                    .get(&session)
+                    .is_some_and(|dirs| dirs.contains(&e.path))
+            {
+                self.flatten(&e.path, depth + 1, session);
             }
         }
     }
     fn tree(&mut self, ui: &mut egui::Ui, path: &Path, depth: usize) {
-        if self.flat.is_empty() || self.dirs.is_empty() {
+        let session = self.terminals.get(self.active).map_or(0, |t| t.id);
+        if self.flat_root != path || self.flat_session != session || self.dirs.is_empty() {
+            self.flat_root = path.to_owned();
+            self.flat_session = session;
             self.flat.clear();
-            self.flatten(path, depth);
+            self.flatten(path, depth, session);
         }
         ui.spacing_mut().item_spacing.y = 0.0;
         let row_height = 27.0;
-        egui::ScrollArea::both().show_rows(ui, row_height, self.flat.len(), |ui, range| {
-            for i in range {
-                let (e, depth) = self.flat[i].clone();
-                let name = e
-                    .path
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned();
-                let selected = self
-                    .documents
-                    .get(self.document)
-                    .is_some_and(|d| d.path == e.path);
-                let (rect, response) = ui.allocate_exact_size(
-                    Vec2::new(ui.available_width().max(150.0), row_height),
-                    egui::Sense::click(),
-                );
-                let painter = ui.painter().with_clip_rect(rect);
-                if selected || response.hovered() {
-                    painter.rect_filled(
-                        rect,
-                        0.0,
-                        if selected {
-                            theme::SELECT
-                        } else {
-                            theme::RAISED
-                        },
+        egui::ScrollArea::both()
+            .id_salt((self.terminals.get(self.active).map(|t| t.id), path))
+            .show_rows(ui, row_height, self.flat.len(), |ui, range| {
+                for i in range {
+                    let (e, depth) = self.flat[i].clone();
+                    let name = e
+                        .path
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned();
+                    let selected = self
+                        .documents
+                        .get(self.document)
+                        .is_some_and(|d| d.path == e.path);
+                    let (rect, response) = ui.allocate_exact_size(
+                        Vec2::new(ui.available_width().max(150.0), row_height),
+                        egui::Sense::click(),
                     );
-                }
-                if selected {
-                    painter.rect_filled(
-                        egui::Rect::from_min_size(rect.min, Vec2::new(2.0, row_height)),
-                        0.0,
-                        theme::ACCENT,
-                    );
-                }
-                for level in 0..depth {
-                    let x = rect.left() + 14.0 + level as f32 * 15.0;
-                    painter.vline(x, rect.y_range(), egui::Stroke::new(1.0_f32, theme::BORDER));
-                }
-                let x = rect.left() + 9.0 + depth as f32 * 15.0;
-                if e.directory {
-                    let center = egui::pos2(x + 4.0, rect.center().y);
-                    let points = if self.expanded.contains(&e.path) {
-                        [
-                            center + egui::vec2(-3.0, -1.5),
-                            center + egui::vec2(0.0, 1.5),
-                            center + egui::vec2(3.0, -1.5),
-                        ]
-                    } else {
-                        [
-                            center + egui::vec2(-1.5, -3.0),
-                            center + egui::vec2(1.5, 0.0),
-                            center + egui::vec2(-1.5, 3.0),
-                        ]
-                    };
-                    painter.line_segment(
-                        [points[0], points[1]],
-                        egui::Stroke::new(1.0_f32, theme::MUTED),
-                    );
-                    painter.line_segment(
-                        [points[1], points[2]],
-                        egui::Stroke::new(1.0_f32, theme::MUTED),
-                    );
-                }
-                let (icon, color) = if e.directory {
-                    (
-                        Icon::Folder,
-                        if selected {
-                            theme::ACCENT
-                        } else {
-                            theme::MUTED
-                        },
-                    )
-                } else {
-                    theme::file_icon(&e.path)
-                };
-                theme::paint_icon(
-                    &painter,
-                    egui::Rect::from_center_size(
-                        egui::pos2(x + 22.0, rect.center().y),
-                        Vec2::splat(16.0),
-                    ),
-                    icon,
-                    color,
-                );
-                let text_rect = egui::Rect::from_min_max(
-                    egui::pos2(x + 36.0, rect.top()),
-                    rect.right_bottom() - egui::vec2(18.0, 0.0),
-                );
-                painter.with_clip_rect(text_rect).text(
-                    egui::pos2(x + 36.0, rect.center().y),
-                    egui::Align2::LEFT_CENTER,
-                    &name,
-                    FontId::proportional(12.5),
+                    let painter = ui.painter().with_clip_rect(rect);
+                    if selected || response.hovered() {
+                        painter.rect_filled(
+                            rect,
+                            0.0,
+                            if selected {
+                                theme::SELECT
+                            } else {
+                                theme::RAISED
+                            },
+                        );
+                    }
                     if selected {
-                        theme::TEXT
-                    } else {
-                        Color32::from_rgb(178, 186, 199)
-                    },
-                );
-                if let Some(doc) = self.documents.iter().find(|d| d.path == e.path)
-                    && (doc.dirty() || doc.conflict)
-                {
-                    painter.circle_filled(
-                        egui::pos2(rect.right() - 10.0, rect.center().y),
-                        2.5,
-                        if doc.conflict {
-                            Color32::LIGHT_RED
+                        painter.rect_filled(
+                            egui::Rect::from_min_size(rect.min, Vec2::new(2.0, row_height)),
+                            0.0,
+                            theme::ACCENT,
+                        );
+                    }
+                    for level in 0..depth {
+                        let x = rect.left() + 14.0 + level as f32 * 15.0;
+                        painter.vline(x, rect.y_range(), egui::Stroke::new(1.0_f32, theme::BORDER));
+                    }
+                    let x = rect.left() + 9.0 + depth as f32 * 15.0;
+                    if e.directory {
+                        let center = egui::pos2(x + 4.0, rect.center().y);
+                        let points = if self
+                            .expanded
+                            .get(&session)
+                            .is_some_and(|dirs| dirs.contains(&e.path))
+                        {
+                            [
+                                center + egui::vec2(-3.0, -1.5),
+                                center + egui::vec2(0.0, 1.5),
+                                center + egui::vec2(3.0, -1.5),
+                            ]
                         } else {
-                            theme::AMBER
+                            [
+                                center + egui::vec2(-1.5, -3.0),
+                                center + egui::vec2(1.5, 0.0),
+                                center + egui::vec2(-1.5, 3.0),
+                            ]
+                        };
+                        painter.line_segment(
+                            [points[0], points[1]],
+                            egui::Stroke::new(1.0_f32, theme::MUTED),
+                        );
+                        painter.line_segment(
+                            [points[1], points[2]],
+                            egui::Stroke::new(1.0_f32, theme::MUTED),
+                        );
+                    }
+                    let (icon, color) = if e.directory {
+                        (
+                            Icon::Folder,
+                            if selected {
+                                theme::ACCENT
+                            } else {
+                                theme::MUTED
+                            },
+                        )
+                    } else {
+                        theme::file_icon(&e.path)
+                    };
+                    theme::paint_icon(
+                        &painter,
+                        egui::Rect::from_center_size(
+                            egui::pos2(x + 22.0, rect.center().y),
+                            Vec2::splat(16.0),
+                        ),
+                        icon,
+                        color,
+                    );
+                    let text_rect = egui::Rect::from_min_max(
+                        egui::pos2(x + 36.0, rect.top()),
+                        rect.right_bottom() - egui::vec2(18.0, 0.0),
+                    );
+                    painter.with_clip_rect(text_rect).text(
+                        egui::pos2(x + 36.0, rect.center().y),
+                        egui::Align2::LEFT_CENTER,
+                        &name,
+                        FontId::proportional(12.5),
+                        if selected {
+                            theme::TEXT
+                        } else {
+                            Color32::from_rgb(178, 186, 199)
                         },
                     );
-                }
-                let response = response.on_hover_text(e.path.display().to_string());
-                if response.clicked() {
-                    if e.directory {
-                        if !self.expanded.remove(&e.path) {
-                            self.expanded.insert(e.path.clone());
-                        }
-                        self.dirs.clear();
-                    } else {
-                        self.open(&e.path);
+                    if let Some(doc) = self.documents.iter().find(|d| d.path == e.path)
+                        && (doc.dirty() || doc.conflict)
+                    {
+                        painter.circle_filled(
+                            egui::pos2(rect.right() - 10.0, rect.center().y),
+                            2.5,
+                            if doc.conflict {
+                                Color32::LIGHT_RED
+                            } else {
+                                theme::AMBER
+                            },
+                        );
                     }
-                }
-                response.context_menu(|ui| {
-                    if e.directory {
-                        if ui.button("New file").clicked() {
+                    let response = response.on_hover_text(e.path.display().to_string());
+                    if response.clicked() {
+                        if e.directory {
+                            let expanded = self.expanded.entry(session).or_default();
+                            if !expanded.remove(&e.path) {
+                                expanded.insert(e.path.clone());
+                            }
+                            self.dirs.clear();
+                        } else {
+                            self.open(&e.path);
+                        }
+                    }
+                    response.context_menu(|ui| {
+                        if e.directory {
+                            if ui.button("New file").clicked() {
+                                self.dialog = Some(Dialog {
+                                    action: Action::NewFile(e.path.clone()),
+                                    value: String::new(),
+                                });
+                                ui.close();
+                            }
+                            if ui.button("New directory").clicked() {
+                                self.dialog = Some(Dialog {
+                                    action: Action::NewDir(e.path.clone()),
+                                    value: String::new(),
+                                });
+                                ui.close();
+                            }
+                        }
+                        if ui.button("Rename…").clicked() {
                             self.dialog = Some(Dialog {
-                                action: Action::NewFile(e.path.clone()),
+                                action: Action::Rename(e.path.clone()),
+                                value: name.clone(),
+                            });
+                            ui.close();
+                        }
+                        if ui.button("Delete…").clicked() {
+                            self.dialog = Some(Dialog {
+                                action: Action::Delete(e.path.clone()),
                                 value: String::new(),
                             });
                             ui.close();
                         }
-                        if ui.button("New directory").clicked() {
+                        if !e.directory && ui.button("Run script…").clicked() {
                             self.dialog = Some(Dialog {
-                                action: Action::NewDir(e.path.clone()),
+                                action: Action::Run(e.path.clone()),
                                 value: String::new(),
                             });
                             ui.close();
                         }
-                    }
-                    if ui.button("Rename…").clicked() {
-                        self.dialog = Some(Dialog {
-                            action: Action::Rename(e.path.clone()),
-                            value: name.clone(),
-                        });
-                        ui.close();
-                    }
-                    if ui.button("Delete…").clicked() {
-                        self.dialog = Some(Dialog {
-                            action: Action::Delete(e.path.clone()),
-                            value: String::new(),
-                        });
-                        ui.close();
-                    }
-                    if !e.directory && ui.button("Run script…").clicked() {
-                        self.dialog = Some(Dialog {
-                            action: Action::Run(e.path.clone()),
-                            value: String::new(),
-                        });
-                        ui.close();
-                    }
-                });
-            }
-        });
+                    });
+                }
+            });
+    }
+    fn close_document(&mut self, index: usize) {
+        self.documents.remove(index);
+        if index < self.document {
+            self.document -= 1;
+        }
+        self.document = self.document.min(self.documents.len().saturating_sub(1));
+    }
+    fn request_document_close(&mut self, index: usize) {
+        if self.documents[index].dirty() {
+            self.closing_document = Some(self.documents[index].path.clone());
+        } else {
+            self.close_document(index);
+        }
     }
     fn editor(&mut self, ui: &mut egui::Ui) {
         let mut close_tab = None;
@@ -1025,20 +1174,13 @@ impl Workspace {
             self.status = e.to_string();
         }
         if let Some(i) = close_tab {
-            if self.documents[i].dirty() {
-                self.status = "Save the document or a recovery copy before closing.".into();
-            } else {
-                self.documents.remove(i);
-                if i < self.document {
-                    self.document = self.document.saturating_sub(1);
-                }
-                self.document = self.document.min(self.documents.len().saturating_sub(1));
-            }
+            self.request_document_close(i);
         }
         let Some(d) = self.documents.get_mut(self.document) else {
             return;
         };
         let mut close = false;
+        let mut close_after_recovery = false;
         theme::frame(theme::BG, 8).show(ui, |ui| {
             ui.horizontal(|ui| {
                 let relative = d
@@ -1053,12 +1195,7 @@ impl Workspace {
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if theme::icon_button(ui, Icon::Close, false, "Close document").clicked() {
-                        if d.dirty() {
-                            self.status =
-                                "Save the document or a recovery copy before closing.".into();
-                        } else {
-                            close = true;
-                        }
+                        close = true;
                     }
                     if theme::icon_button(ui, Icon::Play, false, "Run script…").clicked() {
                         self.dialog = Some(Dialog {
@@ -1084,7 +1221,7 @@ impl Workspace {
                     match d.recovery() {
                         Ok(p) => {
                             self.status = format!("Recovery saved: {}", p.display());
-                            close = true;
+                            close_after_recovery = true;
                         }
                         Err(e) => self.status = e.to_string(),
                     }
@@ -1201,15 +1338,17 @@ impl Workspace {
                     });
             }
         });
-        if close {
-            self.documents.remove(self.document);
-            self.document = self.document.min(self.documents.len().saturating_sub(1));
+        if close_after_recovery {
+            self.close_document(self.document);
+        } else if close {
+            self.request_document_close(self.document);
         }
     }
     fn execute_dialog(&mut self, dialog: Dialog, ctx: &egui::Context) -> Result<()> {
+        let explorer_root = self.explorer_root();
         match dialog.action {
             Action::NewFile(parent) => {
-                let p = platform::safe_child(&self.settings.root, &parent, &dialog.value)?;
+                let p = platform::safe_child(&explorer_root, &parent, &dialog.value)?;
                 std::fs::OpenOptions::new()
                     .write(true)
                     .create_new(true)
@@ -1218,7 +1357,7 @@ impl Workspace {
             }
             Action::NewDir(parent) => {
                 std::fs::create_dir(platform::safe_child(
-                    &self.settings.root,
+                    &explorer_root,
                     &parent,
                     &dialog.value,
                 )?)?;
@@ -1230,7 +1369,7 @@ impl Workspace {
             }
             Action::Rename(p) => {
                 let dest =
-                    platform::safe_child(&self.settings.root, p.parent().unwrap(), &dialog.value)?;
+                    platform::safe_child(&explorer_root, p.parent().unwrap(), &dialog.value)?;
                 anyhow::ensure!(!dest.exists(), "Destination already exists");
                 std::fs::rename(&p, &dest)?;
                 for d in &mut self.documents {
@@ -1241,8 +1380,7 @@ impl Workspace {
             }
             Action::Delete(p) => {
                 anyhow::ensure!(
-                    p.canonicalize()?
-                        .starts_with(self.settings.root.canonicalize()?),
+                    p.canonicalize()?.starts_with(explorer_root.canonicalize()?),
                     "Path outside workspace"
                 );
                 anyhow::ensure!(
@@ -1277,8 +1415,33 @@ impl Workspace {
                     ctx.clone(),
                     &p,
                 )?;
-                self.active = self.terminals.len();
                 self.terminals.push(terminal);
+                self.select_terminal(self.terminals.len() - 1);
+            }
+            Action::ExplorerFolder(id) => {
+                let terminal = self
+                    .terminals
+                    .iter_mut()
+                    .find(|t| t.id == id)
+                    .ok_or_else(|| anyhow::anyhow!("Terminal session has closed"))?;
+                let input = dialog.value.trim();
+                terminal.explorer_dir = if input.is_empty() {
+                    None
+                } else {
+                    let requested = PathBuf::from(input);
+                    let path = if requested.is_absolute() {
+                        requested
+                    } else {
+                        terminal
+                            .explorer_dir
+                            .clone()
+                            .or_else(|| terminal.integration.lock().unwrap().cwd.clone())
+                            .unwrap_or_else(|| self.settings.root.clone())
+                            .join(requested)
+                    };
+                    anyhow::ensure!(path.is_dir(), "Choose an existing directory");
+                    Some(path.canonicalize()?)
+                };
             }
             Action::SwitchRoot => {
                 anyhow::ensure!(
@@ -1294,8 +1457,8 @@ impl Workspace {
                 self.settings = Settings::for_root(root, self.settings.clone());
                 self.split = self.settings.split;
                 self.split_ratio = self.settings.split_ratio;
-                self.split_anchor = self.settings.active_terminal;
                 self.terminals.clear();
+                self.expanded.clear();
                 self.documents = self
                     .settings
                     .open_files
@@ -1308,22 +1471,7 @@ impl Workspace {
                     .min(self.documents.len().saturating_sub(1));
                 self.dirs.clear();
                 self.watch(&self.settings.root.clone());
-                for (i, name) in self.settings.shells.clone().iter().enumerate() {
-                    let cwd = self
-                        .settings
-                        .terminal_dirs
-                        .get(i)
-                        .filter(|p| p.is_dir())
-                        .unwrap_or(&self.settings.root);
-                    match Terminal::spawn(name, cwd, self.settings.scrollback, ctx.clone()) {
-                        Ok(t) => self.terminals.push(t),
-                        Err(e) => self.status = e.to_string(),
-                    }
-                }
-                self.active = self
-                    .settings
-                    .active_terminal
-                    .min(self.terminals.len().saturating_sub(1));
+                self.restore_terminals(ctx);
                 self.history_records = load_history(&self.settings.root);
                 for p in self
                     .documents
@@ -1642,6 +1790,7 @@ impl Workspace {
                 Action::Delete(_) => "Confirm deletion (empty directories only)",
                 Action::Run(_) => "Confirm script execution",
                 Action::SwitchRoot => "Open project workspace",
+                Action::ExplorerFolder(_) => "Change session folder",
                 Action::NewFile(_) => "Create file",
                 Action::NewDir(_) => "Create directory",
                 Action::Rename(_) => "Confirm rename / reload",
@@ -1657,12 +1806,20 @@ impl Workspace {
                     Action::Rename(p) if p.as_os_str().is_empty() => {
                         ui.label("Discard unsaved text and reload from disk?");
                     }
+                    Action::ExplorerFolder(_) => {
+                        ui.label("Explorer folder for this terminal session");
+                        ui.add(egui::TextEdit::singleline(&mut dialog.value).desired_width(385.0));
+                        if ui.button("Follow terminal directory").clicked() {
+                            dialog.value.clear();
+                            confirm = true;
+                        }
+                    }
                     _ => {
                         ui.text_edit_singleline(&mut dialog.value);
                     }
                 }
                 ui.horizontal(|ui| {
-                    confirm = ui.button("Confirm").clicked();
+                    confirm |= ui.button("Confirm").clicked();
                     cancel = ui.button("Cancel").clicked();
                 });
             });
@@ -1676,28 +1833,68 @@ impl Workspace {
             }
         }
         if self.close_dialog {
-            egui::Window::new("Unsaved documents")
-                .collapsible(false)
-                .show(ctx, |ui| {
-                    ui.label("Save recovery copies before closing Nova Terminal?");
-                    if ui.button("Save recovery copies and close").clicked() {
-                        let result = (|| -> Result<()> {
-                            for d in &self.documents {
-                                if d.dirty() {
-                                    d.recovery()?;
-                                }
-                            }
-                            self.persist()
-                        })();
-                        match result {
-                            Ok(()) => self.close_requested = true,
-                            Err(e) => self.status = e.to_string(),
+            let modal = egui::Modal::new(egui::Id::new("close-nova")).show(ctx, |ui| {
+                ui.heading("Unsaved changes");
+                ui.label("Close Nova Terminal and discard unsaved edits?");
+                ui.horizontal(|ui| {
+                    let recovery = ui.button("Save recovery copies and close").clicked();
+                    let discard = ui.button("Close without saving").clicked();
+                    let cancel = ui.button("Cancel").clicked();
+                    (recovery, discard, cancel)
+                })
+                .inner
+            });
+            let (recovery, discard, cancel) = modal.inner;
+            if recovery || discard {
+                let result = (|| -> Result<()> {
+                    if recovery {
+                        for document in self.documents.iter().filter(|d| d.dirty()) {
+                            document.recovery()?;
                         }
                     }
-                    if ui.button("Cancel").clicked() {
+                    self.persist()
+                })();
+                match result {
+                    Ok(()) => self.close_requested = true,
+                    Err(e) => {
+                        self.status = e.to_string();
                         self.close_dialog = false;
                     }
+                }
+            } else if cancel || modal.should_close() {
+                self.close_dialog = false;
+            }
+        } else if let Some(path) = &self.closing_document {
+            let index = self.documents.iter().position(|d| &d.path == path);
+            if let Some(index) = index {
+                let modal = egui::Modal::new(egui::Id::new("close-document")).show(ctx, |ui| {
+                    ui.heading("Unsaved changes");
+                    ui.label(format!(
+                        "Close {} and discard unsaved edits?",
+                        path.file_name().unwrap_or_default().to_string_lossy()
+                    ));
+                    ui.horizontal(|ui| {
+                        let save = ui.button("Save and close").clicked();
+                        let discard = ui.button("Close without saving").clicked();
+                        let cancel = ui.button("Cancel").clicked();
+                        (save, discard, cancel)
+                    })
+                    .inner
                 });
+                let (save, discard, cancel) = modal.inner;
+                if discard || save {
+                    self.closing_document = None;
+                    if save && let Err(e) = self.documents[index].save() {
+                        self.status = e.to_string();
+                    } else {
+                        self.close_document(index);
+                    }
+                } else if cancel || modal.should_close() {
+                    self.closing_document = None;
+                }
+            } else {
+                self.closing_document = None;
+            }
         }
     }
 }
@@ -1735,7 +1932,7 @@ impl ApplicationHandler<Wake> for Native {
                     .with_title_background_color(Some(Color::from_rgb(21, 23, 28)))
                     .with_title_text_color(Color::from_rgb(184, 194, 205))
                     .with_border_color(Some(Color::from_rgb(43, 47, 55)))
-                    .with_taskbar_icon(Some(crate::brand::window_icon()))
+                    .with_taskbar_icon(Some(crate::brand::taskbar_icon()))
             };
             let window = Rc::new(event_loop.create_window(attributes)?);
             let context = softbuffer::Context::new(event_loop.owned_display_handle())

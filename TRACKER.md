@@ -1,4 +1,13 @@
-# Nova Terminal — 0.1.1
+# Nova Terminal — 0.1.2
+
+## Split y explorador por sesión
+
+- Cada panel identifica su terminal y conserva su lado al cambiar el foco.
+- El explorador sigue al panel activo y permite fijar una carpeta por sesión.
+- El encabezado usa el mismo logo que la ventana y el ejecutable.
+- La barra de tareas recibe el icono nativo del ejecutable y una identidad estable para Nova.
+- Los avisos de cierre permiten descartar los cambios sin guardar del documento
+  o de toda la aplicación.
 
 ## Rediseño Nova Graphite
 
