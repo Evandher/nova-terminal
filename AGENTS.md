@@ -7,6 +7,9 @@ Use event driven rendering and bounded buffers. Do not poll directories.
 Protect dirty documents against external changes and never overwrite silently.
 Run cargo fmt, cargo test, cargo clippy and release build after substantive changes.
 Update README.md and TRACKER.md with verified behavior and honest limitations.
+Keep the installer per-user and build it from the checked ZIP. Preserve the stable
+AppId and never package or remove data/. Test installation only on disposable
+Windows runners. Keep the portable build independent of the setup compiler.
 Do not modify global configuration. Toolchains and build caches are project local.
 
 Visual system: maintain the TOML schema and palette in palette.rs, the built-ins in

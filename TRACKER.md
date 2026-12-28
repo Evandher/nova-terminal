@@ -2,6 +2,10 @@
 
 ## v0.1.3 · Luna
 
+- [x] Instalador por usuario en español e inglés, Inicio y escritorio opcional.
+- [x] Prueba automatizada en Windows de instalación, reinstalación y desinstalación con conservación de datos.
+- [ ] Firma de código del instalador con certificado de editor.
+
 - [x] Luna por defecto, Bosque y Alba, densidad y paisaje opcional.
 - [x] Temas TOML v1, importación, creación, copia y selección por proyecto.
 - [x] Seis secciones de preferencias, paleta, explorador, terminal, editor y vistas de herramientas.

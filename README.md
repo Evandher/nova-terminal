@@ -10,8 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/NovaTerminal-win11-x64.zip"><strong>Download v0.1.3 for Windows</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/SHA256SUMS.txt">SHA-256</a>
+  <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/NovaTerminal-Setup-win11-x64.exe"><strong>Install v0.1.3 for Windows 11 x64</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/NovaTerminal-Setup-win11-x64.exe.sha256">Installer SHA-256</a>
+  &nbsp; · &nbsp; <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/NovaTerminal-win11-x64.zip">Portable ZIP</a>
+  &nbsp; · &nbsp; <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/SHA256SUMS.txt">ZIP SHA-256</a>
   &nbsp; · &nbsp; <a href="docs/README.es.md">Español</a>
   &nbsp; · &nbsp; <a href="TRACKER.md">Roadmap</a>
   &nbsp; · &nbsp; <a href="CONTRIBUTING.md">Contribute</a>
@@ -88,6 +90,25 @@ Markdown, SQL, PowerShell, JSON, YAML, XML, TOML and plain text fit the intended
 editing workflow. The editor has a **4 MiB file limit**; it is not a large-log viewer.
 
 ## Get started
+
+### Windows installer
+
+1. Download [NovaTerminal-Setup-win11-x64.exe](https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/NovaTerminal-Setup-win11-x64.exe) and run it under your Windows account.
+2. Choose whether to add a desktop shortcut and select **Install**.
+3. Launch **Nova Terminal** from Start. The installer supports English and Spanish and requires no administrator rights.
+
+The installer is unsigned. Windows SmartScreen may show a warning. Compare
+`Get-FileHash .\NovaTerminal-Setup-win11-x64.exe -Algorithm SHA256` with the
+[published checksum](https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/NovaTerminal-Setup-win11-x64.exe.sha256) before running it.
+
+**Updating** · Save your work, close Nova, then run the new installer. Settings,
+history, themes and saved layouts stay in `%LOCALAPPDATA%\Programs\Nova Terminal\data`.
+Uninstall from **Settings → Apps → Installed apps**. Nova leaves that folder in place.
+
+**Moving from the ZIP** · Before launching the installed app, close the portable copy
+and copy its `data` folder into `%LOCALAPPDATA%\Programs\Nova Terminal\`.
+Back up both folders first if the destination already contains data. Running shells
+cannot transfer between copies.
 
 ### Portable Windows app
 
@@ -187,7 +208,17 @@ cargo build --locked --release
 
 The build script creates **dist/NovaTerminal.exe** and the portable ZIP.
 The checked-in Cargo.lock pins dependency resolution. Windows CI runs formatting,
-Clippy, real-shell/TUI tests and a release build.
+Clippy, real-shell/TUI tests, a release build and the installer lifecycle.
+
+To build the installer after `.\build.ps1 -Release`, run
+`.\scripts\installer.ps1 -FetchCompiler` in PowerShell 7. The script downloads a
+pinned [Inno Setup](https://jrsoftware.org/inno-setup/downloads) compiler, checks its
+hash and publisher, and extracts it under `.tools`. Subsequent builds work offline
+without `-FetchCompiler`. Find the setup EXE and its SHA-256 in `target\installer`.
+
+To package an already published ZIP, run the Windows workflow manually with the
+ZIP's SHA-256 as `portable_sha256`. This uses the release matching Cargo.toml and
+tests the resulting installer on a disposable Windows runner.
 
 ### A small, modular core
 

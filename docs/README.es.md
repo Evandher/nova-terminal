@@ -6,6 +6,31 @@ consulte [TRACKER.md](../TRACKER.md) para las verificaciones y limitaciones de e
 
 ## Ejecutar
 
+### Instalador para Windows 11 x64
+
+1. Descarga [Nova Terminal v0.1.3](https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/NovaTerminal-Setup-win11-x64.exe) y ejecuta el instalador.
+2. Elige si quieres un acceso directo en el escritorio y pulsa **Instalar**.
+3. Abre **Nova Terminal** desde Inicio. Se instala solo para tu cuenta, sin permisos de administrador.
+
+El instalador no tiene firma digital y Windows SmartScreen puede mostrar un aviso.
+Comprueba el [SHA-256 del instalador](https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/NovaTerminal-Setup-win11-x64.exe.sha256) con PowerShell antes de ejecutarlo.
+
+```powershell
+Get-FileHash .\NovaTerminal-Setup-win11-x64.exe -Algorithm SHA256
+```
+
+Para actualizar, guarda tu trabajo, cierra Nova y ejecuta el instalador nuevo.
+Las sesiones guardadas, los temas y el historial permanecen en
+`%LOCALAPPDATA%\Programs\Nova Terminal\data`, incluso al desinstalar desde
+**Configuración → Aplicaciones → Aplicaciones instaladas**.
+
+Si vienes del ZIP, cierra la versión portable y copia su carpeta `data` a
+`%LOCALAPPDATA%\Programs\Nova Terminal\` antes de abrir la versión instalada.
+Si ya hay datos en el destino, respalda ambas carpetas antes de copiar.
+Los procesos de las terminales abiertas no se transfieren.
+
+### Versión portable
+
 Descarga el [ZIP portable v0.1.3](https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/NovaTerminal-win11-x64.zip) y su [SHA-256](https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/SHA256SUMS.txt).
 
 Nova abre con **Luna**. Cambia a **Bosque** o **Alba** desde la barra superior.

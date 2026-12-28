@@ -5,16 +5,22 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      portable_sha256:
+        description: Optional SHA-256 to package an existing release ZIP for the current Cargo version
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: windows-${{ github.ref }}
+  group: windows-${{ github.ref }}-${{ inputs.portable_sha256 != '' }}
   cancel-in-progress: true
 
 jobs:
   verify:
+    if: inputs.portable_sha256 == ''
     name: Format, test and build
     runs-on: windows-latest
     timeout-minutes: 30
@@ -44,5 +50,49 @@ jobs:
           path: |
             NovaTerminal-win11-x64.zip
             SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  installer:
+    name: Install, upgrade and uninstall
+    needs: verify
+    if: ${{ !cancelled() && (needs.verify.result == 'success' || inputs.portable_sha256 != '') }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        if: inputs.portable_sha256 == ''
+        with:
+          name: NovaTerminal-win11-x64
+      - name: Verify existing release ZIP
+        if: inputs.portable_sha256 != ''
+        env:
+          EXPECTED: ${{ inputs.portable_sha256 }}
+        run: |
+          if ($env:EXPECTED -notmatch '^[a-f0-9]{64}$') { throw 'Invalid SHA-256' }
+          $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "(\d+\.\d+\.\d+)"').Groups[1].Value
+          $url = "https://github.com/Evandher/nova-terminal/releases/download/v$version"
+          foreach ($file in 'NovaTerminal-win11-x64.zip','SHA256SUMS.txt') {
+            Invoke-WebRequest "$url/$file" -OutFile $file -MaximumRetryCount 2
+          }
+          if ((Get-FileHash NovaTerminal-win11-x64.zip).Hash -ne $env:EXPECTED) { throw 'Release SHA-256 mismatch' }
+      - name: Build per-user setup
+        run: .\scripts\installer.ps1 -FetchCompiler
+      - name: Check shortcuts, payload and data retention
+        env:
+          NOVA_TEST_RUNNER: ${{ runner.environment }}
+        run: .\scripts\test-installer.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: NovaTerminal-Setup-win11-x64
+          path: |
+            target/installer/NovaTerminal-Setup-win11-x64.exe
+            target/installer/NovaTerminal-Setup-win11-x64.exe.sha256
           if-no-files-found: error
           retention-days: 14

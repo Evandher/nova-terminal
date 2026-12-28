@@ -2,6 +2,8 @@
 
 ## 0.1.3 · Luna
 
+- Install per user from a bilingual Windows setup, or continue using the portable ZIP.
+
 - Choose Luna, Bosque, Alba or a custom theme per project.
 - Create and import portable TOML themes with a ten-color editor.
 - Explore six settings sections, new Git, history and prompt views, and updated split panes.
