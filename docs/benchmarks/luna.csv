@@ -1,0 +1,7 @@
+build,run,working_set_mib,private_bytes_mib,cpu_percent_one_core,startup_to_first_present_ms,launch_to_frame_signal_ms,sample_seconds,executable_bytes,frames_total
+published-0.1.2,1,31.96,11.64,0.156,108,1566.2,10.03,8448512,11
+published-0.1.2,2,26.16,11.61,0.156,92,126.0,10.02,8448512,9
+published-0.1.2,3,26.50,12.18,0.156,86,119.4,10.01,8448512,13
+local-luna,1,35.38,14.71,0.156,88,916.4,10.02,8763392,9
+local-luna,2,29.64,15.07,0.312,90,108.9,10.02,8763392,9
+local-luna,3,29.62,15.10,0.156,90,120.5,10.03,8763392,9

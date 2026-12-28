@@ -16,7 +16,9 @@ function global:prompt {
     [Console]::Write("$([char]27)]777;end;$novaCode$([char]7)")
     $novaCwd = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($executionContext.SessionState.Path.CurrentLocation.Path))
     [Console]::Write("$([char]27)]777;cwd;$novaCwd$([char]7)")
-    "PS $($executionContext.SessionState.Path.CurrentLocation)> "
+    # Only style the shell prompt. PSReadLine owns editing and all terminal input.
+    $esc = [char]27
+    "${esc}[35m$($executionContext.SessionState.Path.CurrentLocation)${esc}[0m ${esc}[35m>${esc}[0m "
 }
 if (Get-Command PSConsoleHostReadLine -ErrorAction SilentlyContinue) {
     $novaOriginalReadLine = (Get-Item Function:\PSConsoleHostReadLine).ScriptBlock

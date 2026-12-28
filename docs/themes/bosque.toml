@@ -1,0 +1,16 @@
+version = 1
+base = "bosque"
+density = "airy"
+art = true
+
+[colors]
+bg = "#0b1516"
+panel = "#111f21"
+chrome = "#081113"
+line = "#243638"
+text = "#d7eae5"
+muted = "#93aca8"
+accent = "#82e2c1"
+green = "#a7d590"
+orange = "#f4bf87"
+blue = "#89c4df"

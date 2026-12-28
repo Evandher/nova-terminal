@@ -16,6 +16,13 @@ pub struct Settings {
     pub split_ratio: f32,
     pub split_tabs: Option<[usize; 2]>,
     pub open_files: Vec<PathBuf>,
+    pub theme: String,
+    pub density: Option<crate::palette::Density>,
+    pub art: Option<bool>,
+    pub cursor: crate::palette::Cursor,
+    pub default_shell: String,
+    pub markdown_mode: u8,
+    pub wrap: bool,
     pub font_size: f32,
     pub font_path: String,
     pub scrollback: usize,
@@ -44,6 +51,13 @@ impl Default for Settings {
             split_ratio: 0.5,
             split_tabs: None,
             open_files: vec![],
+            theme: "Luna".into(),
+            density: None,
+            art: None,
+            cursor: Default::default(),
+            default_shell: "PowerShell 7".into(),
+            markdown_mode: 0,
+            wrap: true,
             font_size: 14.0,
             font_path: String::new(),
             scrollback: 2000,
@@ -77,6 +91,10 @@ impl Settings {
         self.scrollback = self.scrollback.min(100_000);
         self.fps = self.fps.clamp(5, 60);
         self.split_ratio = self.split_ratio.clamp(0.2, 0.8);
+        if !crate::platform::SHELLS.contains(&self.default_shell.as_str()) {
+            self.default_shell = "PowerShell 7".into();
+        }
+        self.markdown_mode = self.markdown_mode.min(2);
         self.shells.truncate(12);
         self.open_files.truncate(32);
     }
@@ -109,7 +127,7 @@ impl Settings {
             saved
         } else {
             defaults.root = root;
-            defaults.shells = vec!["PowerShell 7".into()];
+            defaults.shells = vec![defaults.default_shell.clone()];
             defaults.terminal_dirs.clear();
             defaults.explorer_dirs.clear();
             defaults.split_tabs = None;
@@ -168,6 +186,22 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn old_workspace_keeps_its_sessions_with_luna() {
+        let mut s:Settings=toml::from_str("shells=['CMD','Git Bash']\nsplit_tabs=[1,0]\nfont_size=16.0\nexplorer_dirs=['','repo']\n").unwrap();
+        assert_eq!(s.theme, "Luna");
+        assert_eq!(s.font_size, 16.);
+        s.theme = "Bosque".into();
+        s.art = Some(false);
+        s.density = Some(crate::palette::Density::Compact);
+        let back: Settings = toml::from_str(&toml::to_string(&s).unwrap()).unwrap();
+        assert_eq!(back.theme, "Bosque");
+        assert_eq!(back.art, Some(false));
+        assert_eq!(back.density, s.density);
+        assert_eq!(back.shells, s.shells);
+        assert_eq!(back.split_tabs, Some([1, 0]));
+        assert_eq!(back.explorer_dirs, s.explorer_dirs);
+    }
     #[test]
     fn configuration_roundtrip_and_limits() {
         let mut s = Settings {

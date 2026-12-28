@@ -1,0 +1,16 @@
+version = 1
+base = "luna"
+density = "normal"
+art = true
+
+[colors]
+bg = "#101117"
+panel = "#16171f"
+chrome = "#13141b"
+line = "#282a36"
+text = "#e0e1eb"
+muted = "#989caf"
+accent = "#bb9bff"
+green = "#7cdabd"
+orange = "#edb286"
+blue = "#88baff"

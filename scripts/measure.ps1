@@ -1,4 +1,4 @@
-param([string]$Executable = (Join-Path $PSScriptRoot '..\dist\NovaTerminal.exe'),[switch]$Visible,[ValidateSet('workspace','palette','markdown','split')][string]$Review='workspace')
+param([string]$Executable = (Join-Path $PSScriptRoot '..\dist\NovaTerminal.exe'),[switch]$Visible,[ValidateSet('workspace','palette','markdown','split','appearance','creator','bosque','alba','git','library')][string]$Review='workspace')
 $ErrorActionPreference='Stop'
 $exe=(Resolve-Path -LiteralPath $Executable).Path
 $folder=Split-Path -Parent $exe

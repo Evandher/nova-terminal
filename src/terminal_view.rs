@@ -1,6 +1,14 @@
+use crate::palette::{Cursor, p as colors};
 use crate::terminal::{self, Terminal};
-use egui::{Color32, FontId, Vec2};
-pub fn show(ui: &mut egui::Ui, t: &mut Terminal, font_size: f32, input_allowed: bool) -> bool {
+use egui::{FontId, Vec2};
+pub fn show(
+    ui: &mut egui::Ui,
+    t: &mut Terminal,
+    font_size: f32,
+    input_allowed: bool,
+    cursor: Cursor,
+    active: bool,
+) -> bool {
     use alacritty_terminal::{
         grid::Scroll,
         index::{Column, Line, Point, Side},
@@ -35,9 +43,10 @@ pub fn show(ui: &mut egui::Ui, t: &mut Terminal, font_size: f32, input_allowed: 
             egui::Align2::LEFT_TOP,
             e.to_string(),
             font.clone(),
-            Color32::LIGHT_RED,
+            crate::palette::p().red,
         );
     }
+    let prompt = t.integration.lock().unwrap().prompt;
     let mut term = t.term.lock().unwrap();
     let mode = *term.mode();
     let offset = term.grid().display_offset();
@@ -71,7 +80,44 @@ pub fn show(ui: &mut egui::Ui, t: &mut Terminal, font_size: f32, input_allowed: 
     }
     let content = term.renderable_content();
     let painter = ui.painter().with_clip_rect(rect);
-    painter.rect_filled(rect, 0.0, terminal::indexed(0));
+    let palette = colors();
+    painter.rect_filled(rect, 0.0, palette.bg);
+    // Only decorate the real shell cursor row. Never reserve cells or paint over a TUI.
+    let at_prompt =
+        prompt && offset == 0 && !mode.intersects(TermMode::ALT_SCREEN | TermMode::MOUSE_MODE);
+    if at_prompt {
+        let row = content.cursor.point.line.0 as f32;
+        let strip = egui::Rect::from_min_size(
+            rect.min + egui::vec2(0., row * ch),
+            egui::vec2(rect.width(), ch),
+        );
+        let outer = strip.expand2(egui::vec2(7., if row == 0. { 7. } else { 1. }));
+        let paint = ui.painter();
+        paint.rect_filled(
+            outer,
+            6.,
+            crate::palette::mix(palette.bg, palette.accent, 6),
+        );
+        let edge = if active {
+            crate::palette::mix(palette.border, palette.accent, 45)
+        } else {
+            palette.border
+        };
+        if palette.base == crate::palette::Base::Alba {
+            paint.vline(
+                outer.left(),
+                outer.y_range(),
+                egui::Stroke::new(2.0_f32, edge),
+            );
+        } else {
+            paint.rect_stroke(
+                outer,
+                6.,
+                egui::Stroke::new(1.0_f32, edge),
+                egui::StrokeKind::Inside,
+            );
+        }
+    }
     for indexed in content.display_iter {
         let row = indexed.point.line.0 + content.display_offset as i32;
         if row < 0 {
@@ -91,7 +137,7 @@ pub fn show(ui: &mut egui::Ui, t: &mut Terminal, font_size: f32, input_allowed: 
             .as_ref()
             .is_some_and(|s| s.contains(indexed.point))
         {
-            bg = crate::theme::SELECT;
+            bg = crate::palette::p().select;
         }
         let cell_rect = egui::Rect::from_min_size(
             p,
@@ -104,7 +150,7 @@ pub fn show(ui: &mut egui::Ui, t: &mut Terminal, font_size: f32, input_allowed: 
                 ch,
             ),
         );
-        if bg != terminal::indexed(0) {
+        if bg != palette.bg {
             painter.rect_filled(cell_rect, 0.0, bg);
         }
         if cell.c != ' '
@@ -125,7 +171,9 @@ pub fn show(ui: &mut egui::Ui, t: &mut Terminal, font_size: f32, input_allowed: 
             );
         }
     }
-    if response.has_focus() && mode.contains(TermMode::SHOW_CURSOR) {
+    if (response.has_focus() || (active && at_prompt && input_allowed))
+        && mode.contains(TermMode::SHOW_CURSOR)
+    {
         let p = content.cursor.point;
         let row = p.line.0 + content.display_offset as i32;
         if row >= 0 {
@@ -133,10 +181,18 @@ pub fn show(ui: &mut egui::Ui, t: &mut Terminal, font_size: f32, input_allowed: 
                 rect.min + Vec2::new(p.column.0 as f32 * cw, row as f32 * ch),
                 Vec2::new(cw, ch),
             );
+            let r = match cursor {
+                Cursor::Block => r,
+                Cursor::Bar => egui::Rect::from_min_size(r.min, egui::vec2(2., ch)),
+                Cursor::Underline => egui::Rect::from_min_size(
+                    r.left_bottom() - egui::vec2(0., 2.),
+                    egui::vec2(cw, 2.),
+                ),
+            };
             painter.rect_stroke(
                 r,
                 0.0,
-                egui::Stroke::new(1.0_f32, Color32::from_rgb(130, 205, 190)),
+                egui::Stroke::new(1.0_f32, colors().accent),
                 egui::StrokeKind::Inside,
             );
         }
@@ -272,7 +328,7 @@ pub fn show(ui: &mut egui::Ui, t: &mut Terminal, font_size: f32, input_allowed: 
             egui::Align2::LEFT_BOTTOM,
             error,
             font,
-            Color32::LIGHT_RED,
+            crate::palette::p().red,
         );
     }
     response.gained_focus() || response.clicked() || response.drag_started()

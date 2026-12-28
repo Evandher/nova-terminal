@@ -53,6 +53,7 @@ pub struct Integration {
     pub cwd: Option<std::path::PathBuf>,
     active: bool,
     alternate: bool,
+    pub prompt: bool,
 }
 impl vte::Perform for Integration {
     fn print(&mut self, c: char) {
@@ -83,6 +84,7 @@ impl vte::Perform for Integration {
             return;
         }
         if p[1] == b"begin" {
+            self.prompt = false;
             if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(p[2])
                 && let Ok(command) = String::from_utf8(bytes)
             {
@@ -108,6 +110,7 @@ impl vte::Perform for Integration {
             && let Ok(s) = String::from_utf8(bytes)
         {
             self.cwd = Some(s.into());
+            self.prompt = true;
         }
     }
 }
@@ -124,8 +127,26 @@ pub struct Terminal {
     pub size: Size,
     pub error: Arc<Mutex<Option<String>>>,
     pub request_focus: bool,
+    welcome_done: bool,
 }
 impl Terminal {
+    pub fn welcome(&mut self) -> bool {
+        if self.welcome_done {
+            return false;
+        }
+        let term = self.term.lock().unwrap();
+        if term
+            .mode()
+            .intersects(TermMode::ALT_SCREEN | TermMode::MOUSE_MODE)
+            || term.grid().history_size() > 0
+        {
+            self.welcome_done = true;
+            return false;
+        }
+        drop(term);
+        self.welcome_done = self.integration.lock().unwrap().blocks.len() >= 3;
+        !self.welcome_done
+    }
     pub fn spawn(
         name: &str,
         root: &Path,
@@ -305,6 +326,7 @@ impl Terminal {
             size,
             error,
             request_focus: true,
+            welcome_done: false,
         })
     }
     pub fn write(&mut self, bytes: &[u8]) -> anyhow::Result<()> {
@@ -382,36 +404,40 @@ impl Drop for Terminal {
     }
 }
 pub fn indexed(n: usize) -> egui::Color32 {
-    const P: [[u8; 3]; 16] = [
-        [24, 26, 31],
-        [224, 108, 117],
-        [152, 195, 121],
-        [229, 192, 123],
-        [97, 175, 239],
-        [198, 120, 221],
-        [86, 182, 194],
-        [205, 210, 219],
-        [92, 99, 112],
-        [255, 128, 137],
-        [171, 215, 143],
-        [255, 213, 145],
-        [126, 190, 255],
-        [218, 151, 242],
-        [116, 207, 219],
-        [239, 242, 247],
-    ];
-    let [r, g, b] = if n < 16 {
-        P[n]
-    } else if n < 232 {
+    let v = crate::palette::p();
+    if n == NamedColor::Background as usize {
+        return v.bg;
+    }
+    if n == NamedColor::Foreground as usize {
+        return v.text;
+    }
+    if n < 16 {
+        let color = match n % 8 {
+            0 => v.bg,
+            1 => v.red,
+            2 => v.green,
+            3 => v.amber,
+            4 => v.blue,
+            5 => v.accent,
+            6 => crate::palette::mix(v.green, v.blue, 50),
+            _ => v.text,
+        };
+        return if n < 8 {
+            color
+        } else if n == 8 {
+            v.muted
+        } else {
+            crate::palette::mix(color, v.text, 22)
+        };
+    }
+    let [r, g, b] = if n < 232 {
         let v = n - 16;
         let c = |v: usize| if v == 0 { 0 } else { 55 + v as u8 * 40 };
         [c(v / 36), c(v / 6 % 6), c(v % 6)]
     } else if n < 256 {
         [8 + (n - 232) as u8 * 10; 3]
-    } else if n == NamedColor::Background as usize {
-        P[0]
     } else {
-        P[7]
+        return v.text;
     };
     egui::Color32::from_rgb(r, g, b)
 }
@@ -557,6 +583,10 @@ mod tests {
         assert_eq!(i.blocks[0].command, "test");
         assert_eq!(i.blocks[0].output, "hello\n");
         assert_eq!(i.blocks[0].exit, Some(0));
+        p.advance(&mut i, b"\x1b]777;cwd;Qzpc\x07");
+        assert!(i.prompt);
+        p.advance(&mut i, b"\x1b]777;begin;dGVzdA==\x07");
+        assert!(!i.prompt);
     }
     #[test]
     fn application_cursor_and_control_keys() {
@@ -630,6 +660,7 @@ mod tests {
         wait(&mut t, "NOVA_TUI_READY");
         wait(&mut t, "中");
         assert!(t.term.lock().unwrap().mode().contains(TermMode::ALT_SCREEN));
+        assert!(!t.welcome(), "a TUI must have the entire pane");
         {
             let term = t.term.lock().unwrap();
             assert!(term.grid().display_iter().any(|c| c.cell.c == '中'));

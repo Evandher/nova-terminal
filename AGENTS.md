@@ -9,11 +9,14 @@ Run cargo fmt, cargo test, cargo clippy and release build after substantive chan
 Update README.md and TRACKER.md with verified behavior and honest limitations.
 Do not modify global configuration. Toolchains and build caches are project local.
 
-Visual system: keep colors, spacing, icon primitives and shared widgets in theme.rs.
+Visual system: maintain the TOML schema and palette in palette.rs, the built-ins in
+docs/themes/, shared widgets in theme.rs and preferences in appearance.rs. Preserve
+the v1 theme format, old workspaces and the truecolor path. Keep decorative
+elements outside the VT grid and disable them for alternate-screen programs.
 Keep the decorated Windows caption native; match its opaque colors through winit.
 Avoid icon fonts, runtime image decoders, animation timers and expensive effects.
 The Nova icon is checked in under assets/ and embedded with the Windows SDK resource
 compiler by build.rs. Do not add a heavy resource or styling dependency for it.
-For visual checks, scripts/measure.ps1 -Review palette|markdown|split renders the
+For visual checks, scripts/measure.ps1 -Review palette|markdown|split|appearance|creator|alba|bosque|git|library renders the
 real UI without persisting that temporary view. Preserve measured before/after
 data in docs/benchmarks and describe the comparison in docs/UI_REDESIGN.md.

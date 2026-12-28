@@ -4,14 +4,14 @@
 
 <p align="center">
   <a href="https://github.com/Evandher/nova-terminal/actions/workflows/windows.yml"><img src="https://github.com/Evandher/nova-terminal/actions/workflows/windows.yml/badge.svg" alt="Windows build" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-a0dfce?labelColor=20252d" alt="MIT license" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-bb9bff?labelColor=20252d" alt="MIT license" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%2011-91b9d2?labelColor=20252d" alt="Windows 11" />
   <img src="https://img.shields.io/badge/status-early%20preview-e5c07b?labelColor=20252d" alt="Early preview" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.2/NovaTerminal-win11-x64.zip"><strong>Download v0.1.2 for Windows</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.2/SHA256SUMS.txt">SHA-256</a>
+  <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/NovaTerminal-win11-x64.zip"><strong>Download v0.1.3 for Windows</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/SHA256SUMS.txt">SHA-256</a>
   &nbsp; · &nbsp; <a href="docs/README.es.md">Español</a>
   &nbsp; · &nbsp; <a href="TRACKER.md">Roadmap</a>
   &nbsp; · &nbsp; <a href="CONTRIBUTING.md">Contribute</a>
@@ -21,16 +21,15 @@
 
 Nova Terminal is a native Rust terminal workspace for developers working with
 AI coding agents such as Claude Code and Codex. It brings real terminal sessions,
-project files and lightweight document editing into a single graphite workspace.
+project files and lightweight document editing into one workspace.
 
-Inspired by Warp and Zed, with a deliberately narrow scope: **a terminal-first
-workspace, not a full IDE**.
+The terminal stays in focus while the explorer and Markdown editor open beside it.
 
 No Electron, Tauri, WebView or embedded browser. No telemetry or cloud account
 required by Nova Terminal.
 
 <p align="center">
-  <img src="docs/assets/screenshot.png" alt="Actual Nova Terminal software-rendered interface, with a project tree, PowerShell terminal and document editor" width="100%" />
+  <img src="docs/assets/luna-workspace.png" alt="Actual Nova Terminal software-rendered interface, with a project tree and PowerShell terminal" width="100%" />
 </p>
 
 > **Early preview.** Core workflows run and are covered by real ConPTY tests.
@@ -39,23 +38,38 @@ required by Nova Terminal.
 
 ## Built around the terminal
 
-### Nova Graphite
+### Luna and community themes
 
-The native interface now has a shared graphite palette, jade accents, a compact
-activity rail, extension-aware file icons, custom terminal/document tabs and a
-keyboard-driven command palette. Native Windows title controls, Snap and window
-resizing remain in Windows' hands. The header, window and taskbar share the Nova logo.
-If a previously pinned shortcut still shows an old icon, unpin it and pin the
-button for the updated Nova Terminal window.
+Nova Terminal v0.1.3 opens with **Luna**. Use the theme selector in the
+top bar to try **Bosque** or **Alba**. Each project remembers its theme,
+density and optional landscape.
 
-Icons are painted from small vector primitives; there are no extra icon fonts,
-styling libraries, blur, translucent panels or animation loops. See the
-[visual review and measured before/after comparison](docs/UI_REDESIGN.md).
+Open **Configuración → Apariencia → Crear tema** to edit ten colors, preview
+the result and save your own TOML file. Share just the file in `data/themes/`.
+See the [theme guide](docs/THEMES.md) and [example files](docs/themes).
+
+| Bosque · mint on deep green | Alba · copper on ivory |
+| --- | --- |
+| [![Bosque](docs/assets/luna-bosque.png)](docs/assets/luna-bosque.png) | [![Alba](docs/assets/luna-alba.png)](docs/assets/luna-alba.png) |
 
 <details>
-  <summary>Command palette and Markdown preview</summary>
-  <p><img src="docs/assets/ui-palette.png" alt="Nova Graphite command palette with searchable actions and keyboard shortcuts" width="100%" /></p>
-  <p><img src="docs/assets/ui-markdown.png" alt="Rendered Markdown beside a PowerShell session in Nova Graphite" width="100%" /></p>
+<summary>Appearance settings and theme creator</summary>
+
+![Choose a theme and density](docs/assets/luna-appearance.png)
+
+![Create a custom palette](docs/assets/luna-creator.png)
+
+</details>
+
+<details>
+<summary>Split terminals, Markdown and command palette</summary>
+
+![Independent PowerShell sessions](docs/assets/luna-split.png)
+
+![Markdown preview](docs/assets/luna-markdown.png)
+
+![Command palette](docs/assets/luna-palette.png)
+
 </details>
 
 | Area | Available in the preview |
@@ -77,7 +91,7 @@ editing workflow. The editor has a **4 MiB file limit**; it is not a large-log v
 
 ### Portable Windows app
 
-1. Open the [v0.1.2 release](https://github.com/Evandher/nova-terminal/releases/tag/v0.1.2).
+1. Open the [v0.1.3 release](https://github.com/Evandher/nova-terminal/releases/tag/v0.1.3).
 2. Download and extract **NovaTerminal-win11-x64.zip** into a writable folder.
 3. Run **NovaTerminal.exe**. Keep the included **shell/** directory beside it.
 4. Click the project name in the header to open another workspace, or pass a directory when launching:
@@ -85,6 +99,8 @@ editing workflow. The editor has a **4 MiB file limit**; it is not a large-log v
 ~~~powershell
 .\NovaTerminal.exe 'D:\projects\my-project'
 ~~~
+
+**Updating from v0.1.2?** Close Nova and back up your `data/` directory. Extract the new package into the same folder and keep `data/` in place to restore your projects.
 
 **Requirements:** Windows 11 x64. PowerShell 7, Git Bash and Git must be installed
 to use their respective integrations; Windows PowerShell and CMD are also supported.
@@ -96,24 +112,24 @@ Windows execution policy.
 
 ### Everyday controls
 
-When closing a document with unsaved edits, choose **Close without saving**
-to discard the edits, **Save and close** to keep them, or **Cancel** to keep
-editing. **Close without saving** is also available when exiting Nova Terminal.
+When closing a document with unsaved edits, choose **Cerrar sin guardar**
+to discard the edits, **Guardar y cerrar** to keep them, or **Cancelar** to keep
+editing. **Cerrar sin guardar** is also available when exiting Nova Terminal.
 
-In split view, the **Left** and **Right** headers identify each session. Click
+In split view, the **Izquierda** and **Derecha** headers identify each session. Click
 either header or its terminal to focus it. Selecting a tab already visible
 keeps it on its side. Selecting another tab replaces the focused pane's view.
 Closing a visible session leaves its partner open.
 
 The explorer follows the focused terminal. Click its folder name to pin a
-different directory for that session, or select **Follow terminal directory**
+different directory for that session, or select **Seguir directorio de la terminal**
 to use the shell's reported working directory. A pinned folder changes what
 you browse. Commands continue running in the shell's working directory.
 
 | Action | Control |
 | --- | --- |
 | Command palette | Ctrl+K |
-| New PowerShell terminal | Ctrl+Shift+T |
+| New default shell | Ctrl+Shift+T |
 | Save the focused editor | Ctrl+S |
 | Copy terminal selection | Ctrl+Shift+C |
 | Paste | Ctrl+V |
@@ -131,19 +147,19 @@ Performance is a design constraint. Rendering waits for events, scrollback is
 bounded, the explorer loads directories on expansion, and the terminal/tree/history
 draw visible rows. VM mode uses software rendering with a configurable frame cap.
 
-One local Windows measurement, excluding shell/agent child processes:
+Three local Windows runs per build, with one PowerShell session and a hidden
+1280 × 800 window. The table reports medians for the Nova process alone.
 
-| Metric | Observed |
-| --- | ---: |
-| Process working set | **45.46 MiB** |
-| Idle CPU, relative to one core | **0.156%** |
-| App entry → first presented frame | **209 ms** |
-| External launch → observed first-frame signal | **1.98 s** |
-| Windows executable | **~7.81 MiB** |
+| Metric | v0.1.2 | Luna |
+| --- | ---: | ---: |
+| Working set | 26.50 MiB | 29.64 MiB |
+| Idle CPU relative to one core | 0.156% | 0.156% |
+| App entry to first presented frame | 92 ms | 90 ms |
+| Launch to first-frame signal | 126 ms | 120.5 ms |
 
-The external startup measurement **does not meet the original <500 ms target**.
-These numbers are a single local sample with a hidden native window that renders
-real frames, one PowerShell session and two restored documents—not a VM guarantee.
+The first launch of Luna took 916.4 ms, above the 500 ms target.
+[All six samples](docs/benchmarks/luna.csv) were collected on the development
+machine. Performance in a constrained VM remains unverified.
 
 Read [PERFORMANCE.md](PERFORMANCE.md) for methodology, discarded measurements,
 tradeoffs and reproduction. The application uses static CRT and system Windows
@@ -180,8 +196,9 @@ Clippy, real-shell/TUI tests and a release build.
 | app.rs | Native event loop, workspace and panels |
 | terminal.rs | ConPTY sessions, VT emulation, shell markers and input queue |
 | terminal_view.rs | Visible grid, selection and terminal input |
-| theme.rs / brand.rs | Graphite visual tokens, vector icons, tabs and native app identity |
+| theme.rs / brand.rs | Vector icons, tabs and native app identity |
 | document.rs | Editing buffers, safe saves and conflict handling |
+| palette.rs / appearance.rs / landscape.rs | Theme format, settings, color editor and cached pixel art |
 | markdown.rs | Rendered Markdown and preview cache |
 | state.rs | Portable TOML settings and project sessions |
 | platform.rs | Shell and Git process integration |

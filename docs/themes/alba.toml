@@ -1,0 +1,16 @@
+version = 1
+base = "alba"
+density = "compact"
+art = true
+
+[colors]
+bg = "#fffcf7"
+panel = "#f7f3ec"
+chrome = "#f2eee6"
+line = "#e1dbd3"
+text = "#393532"
+muted = "#766e67"
+accent = "#b65027"
+green = "#217353"
+orange = "#a15c23"
+blue = "#386ca3"

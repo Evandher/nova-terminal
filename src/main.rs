@@ -1,9 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod app;
+mod appearance;
 mod brand;
 mod diagnostics;
 mod document;
+mod landscape;
 mod markdown;
+mod palette;
 mod platform;
 mod state;
 mod terminal;

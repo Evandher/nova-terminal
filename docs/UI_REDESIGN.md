@@ -1,3 +1,26 @@
+# Luna · v0.1.3
+
+La interfaz usa los colores del prototipo HTML en Rust y egui. La ventana de
+Windows conserva el título, Snap, controles y el icono de la aplicación. La
+barra interior dibuja el símbolo de Nova en el acento del tema. Se usan Segoe UI
+y Cascadia Mono cuando están instaladas, con las fuentes de egui como respaldo.
+La fuente monoespaciada configurada por el usuario mantiene prioridad.
+
+![Luna](assets/luna-workspace.png)
+![Apariencia](assets/luna-appearance.png)
+![Creador](assets/luna-creator.png)
+![División de terminales](assets/luna-split.png)
+
+El prompt y la salida corresponden al shell real. Los bloques consultables usan
+la integración existente de PowerShell y Bash. No se insertan comandos, métricas
+ni nombres de agentes de ejemplo. La ilustración de 512 × 68 píxeles se calcula
+una vez y se comparte entre paneles. Los colores de la terminal, Markdown y
+el editor se actualizan al cambiar la paleta. Las pantallas de Git, historial,
+bloques y biblioteca se cierran con Esc. Los procesos siguen activos.
+
+Véanse [los temas](THEMES.md), [las muestras](benchmarks/luna.csv) y
+[el análisis de rendimiento](../PERFORMANCE.md). El informe anterior sigue abajo.
+
 # Nova Graphite — interfaz y rendimiento
 
 Rediseño visual del 10 de diciembre de 2026. La terminal sigue usando ConPTY y

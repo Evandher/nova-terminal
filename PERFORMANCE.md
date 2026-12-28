@@ -1,3 +1,34 @@
+# Luna · comparación local con v0.1.2
+
+Tres ejecuciones de cada binario release en Windows 11 x64 build 26300, con
+16 procesadores lógicos. Se usaron carpetas de datos separadas de la instalación,
+una sesión de PowerShell 7, el proyecto de Nova, ningún documento abierto y modo VM.
+La ventana de 1280 × 800 estaba oculta. Se presentó el framebuffer por software
+real y se excluyeron los hijos. Cada muestra de CPU dura unos 10 s tras 5 s de
+estabilización. El benchmark termina después de unos 20 s. La comparación incluye
+el binario publicado por CI y el compilado localmente, con sus respectivas shells.
+
+| Mediana | v0.1.2 publicada | Luna local |
+| --- | ---: | ---: |
+| RAM residente | 26,50 MiB | 29,64 MiB |
+| Memoria privada | 11,64 MiB | 15,07 MiB |
+| CPU de un núcleo | 0,156 % | 0,156 % |
+| Entrada a Nova hasta presentar | 92 ms | 90 ms |
+| Lanzamiento hasta señal observada | 126 ms | 120,5 ms |
+
+[Las seis muestras](docs/benchmarks/luna.csv) muestran un incremento mediano
+de 3,14 MiB de RAM residente. El máximo de Luna fue 35,38 MiB y 0,312 % de CPU.
+Se registraron nueve cuadros por ejecución de Luna, debidos al arranque, a
+eventos del PTY, a Git y a métricas. No se observó repintado continuo.
+Los primeros lanzamientos excedieron el objetivo de 500 ms en ambas versiones
+(1566,2 y 916,4 ms). Los siguientes de Luna tardaron 108,9 y 120,5 ms.
+La medición externa incluye la creación del proceso y la detección del marcador.
+No se aisló la causa de la diferencia. No se ha probado en una VM restringida.
+
+Para reproducir, copia cada ejecutable junto a su carpeta shell en un directorio
+de prueba sin sesiones personales. Ejecuta `./scripts/measure.ps1 -Executable RUTA`
+desde PowerShell 7. Las cifras históricas de abajo usan otra carga de trabajo.
+
 # Mediciones reales — Nova Terminal 0.1.0
 
 La comparación del rediseño Nova Graphite está documentada por separado en

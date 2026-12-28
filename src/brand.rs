@@ -3,14 +3,6 @@ const LOGO: &[u8] = include_bytes!("../assets/nova.rgba");
 #[cfg(windows)]
 const ICON_RESOURCE: u16 = 1; // assets/nova.rc
 
-pub fn logo_texture(ctx: &egui::Context) -> egui::TextureHandle {
-    ctx.load_texture(
-        "Nova logo",
-        egui::ColorImage::from_rgba_unmultiplied([64, 64], LOGO),
-        egui::TextureOptions::LINEAR,
-    )
-}
-
 pub fn window_icon() -> winit::window::Icon {
     #[cfg(windows)]
     if let Ok(icon) = windows_icon(Some(winit::dpi::PhysicalSize::new(16, 16))) {

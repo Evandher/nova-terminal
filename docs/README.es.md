@@ -6,11 +6,22 @@ consulte [TRACKER.md](../TRACKER.md) para las verificaciones y limitaciones de e
 
 ## Ejecutar
 
-Descarga el [ZIP portable v0.1.2](https://github.com/Evandher/nova-terminal/releases/download/v0.1.2/NovaTerminal-win11-x64.zip) y su [SHA-256](https://github.com/Evandher/nova-terminal/releases/download/v0.1.2/SHA256SUMS.txt).
+Descarga el [ZIP portable v0.1.3](https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/NovaTerminal-win11-x64.zip) y su [SHA-256](https://github.com/Evandher/nova-terminal/releases/download/v0.1.3/SHA256SUMS.txt).
 
-![Nova Graphite con explorador, terminal y editor](assets/screenshot.png)
+Nova abre con **Luna**. Cambia a **Bosque** o **Alba** desde la barra superior.
+Para crear una paleta propia, abre **Configuración → Apariencia → Crear tema**.
+La [guía de temas](THEMES.md) explica cómo compartir archivos TOML.
 
-Las capturas de la paleta y de Markdown están en el [informe del rediseño](UI_REDESIGN.md).
+![Nova Terminal con Luna](assets/luna-workspace.png)
+
+| Bosque | Alba |
+| --- | --- |
+| ![Bosque](assets/luna-bosque.png) | ![Alba](assets/luna-alba.png) |
+
+[Configuración](assets/luna-appearance.png) · [Creador de temas](assets/luna-creator.png) · [Paneles divididos](assets/luna-split.png) · [Markdown](assets/luna-markdown.png) · [Paleta](assets/luna-palette.png)
+
+Si ya usas Nova, ciérrala y respalda `data/` antes de extraer la nueva versión.
+Conserva esa carpeta en su sitio para recuperar las sesiones y preferencias.
 
 Descomprima el ZIP portable en una carpeta con permiso de escritura y ejecute
 `NovaTerminal.exe`. En el proyecto fuente, el ejecutable está en
@@ -22,7 +33,7 @@ Puede abrir un proyecto pasando su directorio como primer argumento:
 .\NovaTerminal.exe 'D:\mis-proyectos\ejemplo'
 ```
 
-PowerShell 7, Windows PowerShell, CMD y Git Bash se abren desde **+ Terminal**.
+PowerShell 7, Windows PowerShell, CMD y Git Bash se abren desde la flecha junto al botón **+**.
 PowerShell 7 y Git Bash deben estar instalados; los errores aparecen en la barra
 inferior. Las sesiones comienzan sin cargar perfiles para reducir el arranque.
 Puede cargar su perfil manualmente dentro del shell. No se cambia la política
@@ -30,15 +41,15 @@ de ejecución ni los perfiles del usuario. UTF-8 se configura sólo en la sesió
 
 Ctrl+K abre la paleta. Ctrl+Shift+T crea una terminal. Ctrl+S guarda el documento.
 
-Elige **Close without saving** para descartar los cambios al cerrar un documento
-o salir de Nova Terminal. **Cancel** mantiene los cambios abiertos.
+Elige **Cerrar sin guardar** para descartar los cambios al cerrar un documento
+o salir de Nova Terminal. **Cancelar** mantiene los cambios abiertos.
 
-En el split, los encabezados **Left** y **Right** identifican cada terminal.
+En el split, los encabezados **Izquierda** y **Derecha** identifican cada terminal.
 Al seleccionar una pestaña visible, esta conserva su lado. Si seleccionas
 otra, se muestra en el panel activo.
 
 El explorador muestra la carpeta de la terminal activa. Pulsa el nombre de
-la carpeta para fijar otra solo para esa sesión. **Follow terminal directory**
+la carpeta para fijar otra solo para esa sesión. **Seguir directorio de la terminal**
 vuelve a usar el directorio que informa la shell. Fijar una carpeta cambia
 la vista del explorador y la shell sigue trabajando en su propio directorio.
 Arrastre para seleccionar texto; Ctrl+Shift+C copia. Ctrl+V pega con bracketed

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.3 · Luna
+
+- Choose Luna, Bosque, Alba or a custom theme per project.
+- Create and import portable TOML themes with a ten-color editor.
+- Explore six settings sections, new Git, history and prompt views, and updated split panes.
+- Customize density, cursor, default shell, line wrapping and Markdown view.
+- Keep the optional pixel landscape outside the terminal grid and hide it for alternate-screen programs.
+- See [Windows measurements](PERFORMANCE.md) and the [theme guide](docs/THEMES.md).
+
 ## 0.1.2 · Terminal sessions
 
 - Keep split panes in place when focusing a visible terminal tab. Pane headers identify each session.

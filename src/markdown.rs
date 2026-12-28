@@ -13,6 +13,7 @@ impl Preview {
         let mut hash = std::collections::hash_map::DefaultHasher::new();
         text.hash(&mut hash);
         font.to_bits().hash(&mut hash);
+        crate::palette::p().hash(&mut hash);
         let key = hash.finish();
         if self.key != key {
             self.key = key;
@@ -72,10 +73,10 @@ fn parse(text: &str, font: f32) -> (Vec<LayoutJob>, Vec<(String, String)>) {
                 } else {
                     FontId::proportional(size)
                 },
-                color: if strong || heading > 0 {
-                    crate::theme::TEXT
+                color: if code || strong {
+                    crate::palette::p().accent
                 } else {
-                    Color32::from_rgb(184, 194, 205)
+                    crate::palette::p().text
                 },
                 italics: italic,
                 strikethrough: if strike {
@@ -84,7 +85,7 @@ fn parse(text: &str, font: f32) -> (Vec<LayoutJob>, Vec<(String, String)>) {
                     egui::Stroke::NONE
                 },
                 background: if code {
-                    crate::theme::RAISED
+                    crate::palette::p().raised
                 } else {
                     Color32::TRANSPARENT
                 },
@@ -151,7 +152,7 @@ fn parse(text: &str, font: f32) -> (Vec<LayoutJob>, Vec<(String, String)>) {
                     0.0,
                     TextFormat {
                         font_id: FontId::proportional(font),
-                        background: crate::theme::ACCENT,
+                        background: crate::palette::p().accent,
                         ..Default::default()
                     },
                 );

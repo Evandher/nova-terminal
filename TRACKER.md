@@ -1,4 +1,17 @@
-# Nova Terminal — 0.1.2
+# Nova Terminal
+
+## v0.1.3 · Luna
+
+- [x] Luna por defecto, Bosque y Alba, densidad y paisaje opcional.
+- [x] Temas TOML v1, importación, creación, copia y selección por proyecto.
+- [x] Seis secciones de preferencias, paleta, explorador, terminal, editor y vistas de herramientas.
+- [x] Compatibilidad de sesiones antiguas y protección de cambios en archivos.
+- [x] 17 pruebas, formato, Clippy y compilación release en Windows.
+- [x] Capturas nativas y [comparación de rendimiento](PERFORMANCE.md).
+- [ ] Probar con Claude Code y Codex autenticados en una VM limitada.
+- [ ] El primer lanzamiento completo sigue superando los 500 ms en las muestras locales.
+
+## v0.1.2
 
 ## Split y explorador por sesión
 
